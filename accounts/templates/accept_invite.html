@@ -1,0 +1,72 @@
+{% extends "base_public.html" %}
+
+{% block title %}
+    Accept Invitation | Employs
+{% endblock %}
+
+{% block content %}
+    
+    <h3 class="fw-bold text-dark text-center mb-2">Welcome Aboard!</h3>
+    <p class="text-center text-muted mb-4">
+        You're one step away. Create your account to join the team.
+    </p>
+
+    <form method="POST" novalidate>
+        {% csrf_token %}
+        
+        <!-- Display any form errors here -->
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Floating label for Full Name -->
+        <div class="form-floating mb-3">
+            <input 
+                type="text" 
+                class="form-control {% if form.full_name.errors %}is-invalid{% endif %}" 
+                id="{{ form.full_name.id_for_label }}" 
+                name="{{ form.full_name.html_name }}" 
+                placeholder="Your Full Name" 
+                required>
+            <label for="{{ form.full_name.id_for_label }}">Your Full Name</label>
+            {% for error in form.full_name.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <!-- Floating label for Password -->
+        <div class="form-floating mb-3">
+            <input 
+                type="password" 
+                class="form-control {% if form.password.errors %}is-invalid{% endif %}" 
+                id="{{ form.password.id_for_label }}" 
+                name="{{ form.password.html_name }}" 
+                placeholder="Create Password" 
+                required>
+            <label for="{{ form.password.id_for_label }}">Create Password</label>
+            {% for error in form.password.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <!-- 
+        RECOMMENDATION: For security, you should add a 'password2' field to your
+        AcceptInviteForm to confirm the password. 
+        
+        If you do, you can add its HTML here:
+        <div class="form-floating mb-4">
+            <input type="password" class="form-control" name="password2" placeholder="Confirm Password" required>
+            <label for="password2">Confirm Password</label>
+        </div>
+        -->
+
+        <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-primary btn-lg">
+                Create My Account
+            </button>
+        </div>
+    </form>
+    
+{% endblock %}

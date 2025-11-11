@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Welcome to the Petacrate Portal{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7 hero-content">
+                <div class="hero-eyebrow mb-3">
+                    Welcome to {{ company_name|default:"Petacrate Employees Management" }}
+                </div>
+                <h1 class="hero-headline mb-4">
+                    Your Central Hub for Success.
+                </h1>
+                <p class="hero-subtext mb-5">
+                    This is your secure portal to access payslips, manage your profile, 
+                    and connect with your team.
+                </p>
+                <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg"  data-bs-toggle="modal" data-bs-target="#loginModal">
+                    <i class="bi bi-box-arrow-in-right"></i> Employee Login
+                </a>
+            </div>
+
+            <div class="col-lg-5 hero-content">
+                <div class="glass-card">
+                    <div class="icon">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h4 class="fw-bold mb-3" style="color: var(--dark-text);">
+                        Secure &amp; Invite-Only
+                    </h4>
+                    <p class="text-muted">
+                        This platform is accessible to active employees by invitation only.
+                    </p>
+                    <p class="text-muted mb-0">
+                        Please use the login button to access your dashboard. If you are a new employee, 
+                        check your email for an invitation link from HR.
+                    </p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+

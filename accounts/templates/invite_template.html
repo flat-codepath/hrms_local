@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You're Invited</title>
+    <style>
+        /* This is for clients that DO support it, like Apple Mail */
+        @media (max-width: 600px) {
+            .content-card {
+                width: 100% !important;
+                padding: 20px !important;
+            }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f8f9fa; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+
+    <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8f9fa;">
+        <tr>
+            <td align="center" style="padding: 20px 0;">
+
+                <table role="presentation" class="content-card" width="600" border="0" cellpadding="0" cellspacing="0" style="width: 600px; max-width: 600px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin: 0 auto;">
+
+                    <tr>
+                        <td style="padding: 40px 40px 20px 40px; text-align: center;">
+                            <img src="https://your-domain.com/static/images/logo.png" alt="Company Logo" width="50" style="display: block; margin: 0 auto; max-height: 50px;">
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 0 30px; text-align: center;">
+                            <h1 style="color: #005A9C; font-weight: 700; font-size: 28px; margin: 0;">
+                                You're invited to join the team
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 30px 40px 30px 40px; text-align: left; font-size: 16px; line-height: 1.6; color: #333333;">
+                            <p style="margin: 0 0 20px 0;">
+                                Hello,
+                            </p>
+                            <p style="margin: 0 0 20px 0;">
+                                You have been invited by <strong>{{ invited_by_name|default:'your manager' }}</strong> to join the <strong>{{ company_name|default:'company' }}</strong> employee portal.
+                            </p>
+                            <p style="margin: 0 0 20px 0;">
+                                To accept your invitation and create your secure account, please click the button below.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 0 40px 40px 40px;" align="center">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-radius: 6px;">
+                                <tr>
+                                    <td align="center" style="background-color: #005A9C; border-radius: 6px;">
+                                        <a href="{{ accept_url }}" target="_blank" style="color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; padding: 14px 28px; border: 1px solid #005A9C; border-radius: 6px; display: inline-block;">
+                                            Accept Invitation & Create Account
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 0 40px 30px 40px; text-align: center; font-size: 13px; line-height: 1.5; color: #555555; border-top: 1px solid #eeeeee;">
+                            <p style="margin-top: 30px; margin-bottom: 10px;">
+                                This invitation link is unique to you and is required to set up your account.
+                            </p>
+                            <p style="margin-bottom: 10px;">
+                                If the button above doesn't work, copy and paste this link into your browser:
+                            </p>
+                            <p style="margin-bottom: 10px; word-break: break-all; color: #005A9C; font-family: 'Courier New', Courier, monospace;">
+                                {{ accept_url }}
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+
+                <table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0" style="width: 600px; max-width: 600px; margin: 0 auto;">
+                     <tr>
+                        <td style="padding: 30px 40px; text-align: center; font-size: 12px; color: #888888;">
+                            <p style="margin: 0 0 5px 0;">
+                                &copy; {% now "Y" %} {{ company_name|default:'Your Company' }}. All rights reserved.
+                            </p>
+                            <p style="margin: 0;">
+                                If you did not expect this invitation, please disregard this email.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

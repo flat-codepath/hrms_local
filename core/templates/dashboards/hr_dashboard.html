@@ -1,0 +1,189 @@
+{% extends "base_app.html" %}
+
+{% block page_title %}
+    HR Admin Dashboard
+{% endblock %}
+
+{% block page_subtitle %}
+    {{ greeting }}, {{ full_name }}!
+{% endblock %}
+
+{% block content %}
+    
+    <!-- 1. KPI Cards -->
+    <!-- ... (This section is unchanged from the previous step) ... -->
+    <h5 class="mb-3 fw-bold text-dark">Employee Overview</h5>
+    <div class="row">
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-primary" style="font-size: 0.9rem;">Total Employees</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ total_employees|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-warning" style="font-size: 0.9rem;">Pending Invites</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ pending_invites|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-warning-subtle text-warning"><i class="bi bi-person-plus-fill"></i></div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-danger" style="font-size: 0.9rem;">Pending Leaves</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ pending_leaves.count|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-danger-subtle text-danger"><i class="bi bi-calendar-event"></i></div>
+            </div>
+        </div>
+    </div>
+    
+    <hr class="my-4">
+
+    <!-- 2. Two-Column Layout -->
+    <div class="row">
+        
+        <!-- LEFT COLUMN: Leave Requests -->
+        <div class="col-lg-7 mb-4 mb-lg-0">
+            
+            <!-- === UPDATED: Pending Leave Requests === -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0">Pending Leave Requests</h5>
+                <!-- TODO: Create this URL -->
+                <a href="#" class="btn btn-sm btn-outline-primary">View All ({{ pending_leaves.count }})</a>
+            </div>
+            <div class="content-card shadow-sm p-3">
+                {% if pending_leaves %}
+                <div class="table-responsive">
+                    <table class="table align-middle table-hover">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Days</th>
+                                <th>Reason</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Show only the first 5 -->
+                            {% for leave in pending_leaves|slice:":5" %} 
+                            <tr>
+                                <td>
+                                    <strong>{{ leave.employee.user.full_name|default:leave.employee.user.email }}</strong>
+                                    <small class="d-block text-muted">{{ leave.start_date|date:"d M" }} - {{ leave.end_date|date:"d M" }}</D>
+                                </td>
+                                <td>{{ leave.total_days }}</td>
+                                <td>{{ leave.reason|truncatechars:30 }}</td>
+                                <td>
+                                    <!-- Forms for Approve/Reject -->
+                                    <form action="{% url 'approve-leave' leave.id %}" method="POST" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                    </form>
+                                    <form action="{% url 'reject-leave' leave.id %}" method="POST" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type"submit" class="btn btn-sm btn-danger">Reject</button>
+                                    </form>
+                                    <!-- TODO: Link to 'leave-detail' -->
+                                    <a href="#" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted p-4 mb-0">No pending leave requests.</p>
+                {% endif %}
+            </div>
+            
+            <!-- === UPDATED: Approved Leave List === -->
+            <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+                <h5 class="fw-bold text-dark mb-0 ">Recently Approved Leaves</h5>
+                <!-- TODO: Create this URL -->
+                <a href="#" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+           
+            <div class="content-card shadow-sm p-3">
+                {% if approved_leaves %}
+                <div class="table-responsive">
+                    <table class="table align-middle table-hover">
+                       <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Dates</th>
+                                <th>Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for leave in approved_leaves %}
+                            <tr>
+                                <td>{{ leave.employee.user.full_name|default:leave.employee.user.email }}</td>
+                                <td>{{ leave.start_date|date:"d M" }} - {{ leave.end_date|date:"d M, Y" }}</td>
+                                <td>{{ leave.total_days }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted p-4 mb-0">No approved leaves found.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Department Attendance Graph -->
+        <div class="col-lg-5">
+            <h5 class="mb-3 fw-bold text-dark">Today's Attendance by Department</h5>
+            <div class="content-card shadow-sm p-4">
+                <canvas id="deptAttendanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+
+{% block extra_css %}
+<!-- (All the icon/chart styles from the previous step are still needed) -->
+<style>
+    .icon-wrap{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem}.bg-primary-subtle{background-color:#cfe2ff!important}.bg-danger-subtle{background-color:#f8d7da!important}.bg-warning-subtle{background-color:#fff3cd!important}.table-hover tbody tr:hover{background-color:#f8f9fa}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- (The Chart.js script from the previous step is still needed) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (document.getElementById('deptAttendanceChart')) {
+            const ctx = document.getElementById('deptAttendanceChart').getContext('2d');
+            const chartData = {{ dept_attendance_data|safe }};
+            const labels = chartData.map(d => d.name);
+            const presentData = chartData.map(d => d.present);
+            const absentData = chartData.map(d => d.absent);
+            const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim();
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Present', data: presentData, backgroundColor: primaryColor, borderRadius: 6 },
+                        { label: 'Absent', data: absentData, backgroundColor: '#e9ecef', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } },
+                    plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

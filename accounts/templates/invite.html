@@ -1,0 +1,115 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block page_title %}
+    Invite New Employee
+{% endblock %}
+
+{% block page_subtitle %}
+    Send an invitation email to a new team member
+{% endblock %}
+
+
+{% block content %}
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            
+            <div class="content-card shadow-sm p-4 p-md-5">
+                
+                <div class="card-header-styled text-center mb-4">
+                    <div class="card-icon">
+                        <i class="bi bi-send-fill"></i>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-1">New Invitation Details</h4>
+                    <p class="text-muted mb-0">The user will receive an email to create their account.</p>
+                </div>
+
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="form-floating mb-3">
+                        <input 
+                            type="email" 
+                            class="form-control {% if form.email.errors %}is-invalid{% endif %}" 
+                            id="{{ form.email.id_for_label }}" 
+                            name="{{ form.email.html_name }}" 
+                            placeholder="name@company.com" 
+                            required>
+                        <label for="{{ form.email.id_for_label }}">Employee's Email</label>
+                        {% for error in form.email.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="form-floating mb-4">
+                        <select 
+                            class="form-select {% if form.role.errors %}is-invalid{% endif %}" 
+                            id="{{ form.role.id_for_label }}" 
+                            name="{{ form.role.html_name }}" 
+                            required>
+                            <option value="" selected disabled>Select a role...</option>
+                            {% for value, text in form.role.field.choices %}
+                                {% if value %}
+                                    <option value="{{ value }}">{{ text }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <label for="{{ form.role.id_for_label }}">Assign Role</label>
+                        {% for error in form.role.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg-custom">
+                            Send Invitation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-header-styled .card-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 60px;
+        background-color: var(--primary-light); /* The light blue bg */
+        color: var(--primary-color); /* The dark blue text */
+        font-size: 1.75rem;
+        border-radius: 50%;
+        margin: 0 auto 1rem auto;
+    }
+
+    .btn-lg-custom {
+        padding: 0.8rem 1.5rem;
+        font-weight: 600;
+        font-size: 1rem;
+        border-radius: var(--border-radius);
+        transition: all 0.2s ease;
+    }
+
+    .btn-primary.btn-lg-custom {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+    .btn-primary.btn-lg-custom:hover {
+        background-color: #004a80; /* A darker shade of your blue */
+        border-color: #004a80;
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

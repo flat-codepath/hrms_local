@@ -1,0 +1,185 @@
+/* static/css/app_layout.css */
+
+:root {
+    --primary-color: #005A9C;
+    --primary-light-bg: #f0f7ff; 
+    --light-bg: #f8f9fa;      
+    --white-bg: #ffffff;      
+    --dark-text: #212529;
+    --muted-text: #6c757d;
+    --border-color: #e9ecef;
+    
+    --sidebar-width: 260px;
+    --header-height: 80px;
+    --border-radius: 0.75rem; /* 12px */
+}
+
+body {
+    background-color: var(--light-bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--dark-text);
+}
+
+.app-wrapper {
+    display: flex;
+    height: 100vh;
+    overflow: hidden; /* Lock the entire viewport */
+}
+
+/* --- 1. The Sidebar (Static Container) --- */
+.app-sidebar {
+    width: var(--sidebar-width);
+    flex-shrink: 0; 
+    background-color: var(--white-bg);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    /* CRITICAL: The sidebar container itself does not scroll */
+    overflow: hidden; 
+}
+
+.sidebar-header {
+    margin-bottom: 2rem;
+    flex-shrink: 0; /* Header should not shrink */
+}
+
+.sidebar-brand {
+    color: var(--primary-color);
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+}
+.sidebar-brand i {
+    margin-right: 0.75rem;
+}
+
+/* --- 2. The Nav List (Scrollable Area) --- */
+.sidebar-nav-list {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+    /* CRITICAL: This list will grow to fill space... */
+    flex-grow: 1; 
+    /* ...and ONLY this list will scroll if content overflows. */
+    overflow-y: auto; 
+    margin: 0 -1.5rem; /* Extend to edges for cleaner scrolling */
+    padding: 0 1.5rem; /* Add padding back inside */
+}
+
+/* --- 3. Nav Items (Smaller Size) --- */
+.sidebar-nav-list .nav-item {
+    margin-bottom: 0.25rem; /* Tighter spacing */
+}
+
+.sidebar-nav-list .nav-link {
+    display: flex;
+    align-items: center;
+    /* SMALLER PADDING */
+    padding: 0.65rem 1rem; 
+    /* SMALLER FONT */
+    font-size: 0.95rem; 
+    font-weight: 500;
+    color: var(--muted-text);
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease-in-out;
+}
+
+.sidebar-nav-list .nav-link i {
+    /* SMALLER ICON & MARGIN */
+    font-size: 1.1rem; 
+    margin-right: 0.85rem;
+    width: 20px; /* Aligns text */
+    text-align: center;
+}
+
+.sidebar-nav-list .nav-link:hover {
+    background-color: var(--primary-light-bg);
+    color: var(--dark-text);
+}
+
+.sidebar-nav-list .nav-link.active {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 5px 15px rgba(0, 90, 156, 0.25);
+}
+
+/* --- 4. Sidebar Footer (Static Bottom) --- */
+.sidebar-footer {
+    flex-shrink: 0; /* Footer should not shrink */
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+    padding-top: 1rem; /* Space above footer items */
+    border-top: 1px solid var(--border-color);
+    margin-top: 1rem;
+}
+/* Use the same nav-item styles for consistency */
+.sidebar-footer .nav-item {
+    margin-bottom: 0.25rem;
+}
+.sidebar-footer .nav-link {
+    display: flex;
+    align-items: center;
+    padding: 0.65rem 1rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--muted-text);
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease-in-out;
+}
+.sidebar-footer .nav-link i {
+    font-size: 1.1rem;
+    margin-right: 0.85rem;
+    width: 20px;
+    text-align: center;
+}
+.sidebar-footer .nav-link:hover {
+    background-color: var(--primary-light-bg);
+    color: var(--dark-text);
+}
+.sidebar-footer .nav-link.text-danger:hover {
+    background-color: #fff6f6;
+    color: #d93025;
+}
+
+
+/* --- 5. Main Content Area (Static Header, Scrolling Content) --- */
+.app-main {
+    flex-grow: 1; 
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Main container does not scroll */
+}
+
+.app-header {
+    height: var(--header-height);
+    flex-shrink: 0; /* Header is static */
+    background-color: var(--white-bg);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.app-content {
+    flex-grow: 1; /* Content area fills remaining space */
+    overflow-y: auto; /* ONLY the content area scrolls */
+    padding: 2.5rem;
+}
+
+/* (All other styles for header, search, profile, cards remain the same) */
+.header-welcome h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0; }
+.header-welcome p { font-size: 0.9rem; color: var(--muted-text); margin-bottom: 0; }
+.header-actions { display: flex; align-items: center; }
+.header-search { position: relative; }
+.header-search .form-control { min-width: 250px; border-radius: var(--border-radius); background-color: var(--light-bg); border-color: var(--border-color); padding-left: 2.5rem; }
+.header-search i { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--muted-text); }
+.icon-btn { font-size: 1.25rem; color: var(--muted-text); text-decoration: none; margin-left: 1.75rem; transition: color 0.2s ease; }
+.icon-btn:hover { color: var(--primary-color); }
+.profile-dropdown img { width: 42px; height: 42px; border-radius: 50%; margin-left: 1.75rem; cursor: pointer; }
+.content-card { background-color: var(--white-bg); border: none; border-radius: var(--border-radius); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); padding: 1.5rem; }

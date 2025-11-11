@@ -1,0 +1,283 @@
+/* static/css/custom.css */
+
+/* --- 1. Root Variables (Your Palette) --- */
+:root {
+    --primary-color: #005A9C; /* The professional blue you wanted */
+    --light-bg: #f5f9ff;      /* A very light, soft blue for backgrounds */
+    --dark-text: #222;
+    --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
+    --border-radius-lg: 1rem; /* 16px */
+    --border-radius-sm: 0.5rem; /* 8px */
+
+     --navbar-height: 72px; 
+}
+
+/* --- 2. Base & Body --- */
+body {
+    background-color: var(--light-bg);
+    color: var(--dark-text);
+   font-family: 'Inter', sans-serif;
+}
+
+
+
+/* --- 3. Modern Navbar (in base.html) --- */
+.navbar-modern {
+    background-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.navbar-brand {
+    color: var(--primary-color) !important;
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+/* --- 4. Modern Button Styling --- */
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--border-radius-sm);
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    background-color: #004a80; /* Darker blue */
+    border-color: #004a80;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 15px rgba(0, 90, 156, 0.2);
+}
+
+.btn-outline-primary {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--border-radius-sm);
+    transition: all 0.3s ease;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 15px rgba(0, 90, 156, 0.2);
+}
+
+
+/* --- 5. The "Beautiful" Landing Page Hero --- */
+.hero-section {
+    position: relative;
+    padding: 8rem 0;
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(135deg, #ffffff 0%, var(--light-bg) 100%);
+    overflow: hidden; /* Important for background elements */
+}
+
+/* Decorative background shapes */
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: -10%;
+    left: -10%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(0, 90, 156, 0.1), transparent 70%);
+    border-radius: 50%;
+    filter: blur(50px);
+    z-index: 1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.hero-eyebrow {
+    color: var(--primary-color);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.hero-headline {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: var(--dark-text);
+    line-height: 1.2;
+}
+
+.hero-subtext {
+    font-size: 1.25rem;
+    color: #555;
+    max-width: 500px;
+}
+
+/* --- 6. The "Glassmorphism" Card (Unique!) --- */
+.glass-card {
+    background: rgba(255, 255, 255, 0.4); /* Semi-transparent white */
+    backdrop-filter: blur(15px); /* The "frosted glass" effect */
+    -webkit-backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--border-radius-lg);
+    box-shadow: 0 8px 32px 0 rgba(0, 90, 156, 0.1);
+    padding: 2.5rem;
+    text-align: center;
+}
+
+.glass-card .icon {
+    font-size: 3rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+/* --- 7. The "Nice" Footer --- */
+.footer-dark {
+    background-color: #1a2533;
+    color: #adb5bd; /* Muted light color */
+    padding-top: 4rem;
+    padding-bottom: 2rem;
+    margin-top: auto; /* Pushes footer to bottom */
+}
+
+.footer-dark .footer-brand {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.25rem;
+    display: block;
+    margin-bottom: 1rem;
+}
+
+.footer-dark .footer-brand i {
+    color: var(--primary-color);
+}
+
+.footer-dark .footer-heading {
+    font-weight: 600;
+    color: #ffffff;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 1rem;
+}
+
+.footer-dark .footer-links {
+    list-style: none;
+    padding-left: 0;
+}
+
+.footer-dark .footer-links li {
+    margin-bottom: 0.75rem;
+}
+
+.footer-dark .footer-links a {
+    color: #adb5bd;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.footer-dark .footer-links a:hover {
+    color: #ffffff;
+}
+
+.footer-dark .copyright-text {
+    border-top: 1px solid #34404e;
+    padding-top: 1.5rem;
+    margin-top: 2rem;
+    color: #88929e;
+    font-size: 0.875rem;
+}
+
+
+
+
+/* --- Root Variables (for consistency) --- */
+:root {
+    --primary-color: #005A9C; /* Your professional blue */
+    --vibrant-cta: #00bf75; /* A fresh, modern green for the primary action (like the image) */
+    --light-soft: #f5f9ff;
+    --dark-text: #222;
+    --border-radius-lg: 0.75rem; /* Slightly rounded corners */
+}
+
+/* --- Modal Customization (Split Screen) --- */
+.modal-content-split {
+    padding: 0;
+    border: none;
+    border-radius: var(--border-radius-lg);
+    overflow: hidden; 
+    min-height: 500px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15); /* Stronger shadow for focus */
+}
+
+/* Left Pane: The security/context side */
+.modal-left-pane {
+    background-color: var(--light-soft); 
+    padding: 3rem;
+    color: var(--dark-text);
+}
+
+.modal-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.modal-list li i {
+    color: var(--primary-color);
+    font-size: 1.25rem;
+    margin-right: 0.75rem;
+}
+
+/* Right Pane: The Form side */
+.modal-right-pane {
+    background-color: #ffffff;
+    padding: 3rem;
+}
+
+/* Primary Button Style (Using the vibrant green from the image for high contrast) */
+.btn-primary-vibrant {
+    background-color: var(--vibrant-cta); 
+    border-color: var(--vibrant-cta);
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.btn-primary-vibrant:hover {
+    background-color: #009a5f; /* Darker green on hover */
+    border-color: #009a5f;
+    box-shadow: 0 4px 10px rgba(0, 191, 117, 0.4);
+}
+
+
+/* Custom CSS for Centered-Right Toast Notifications */
+.toast-container {
+    /*
+    The 'position-fixed end-0 p-3' from HTML already handles:
+    - Fixed position relative to viewport
+    - Aligned to the right edge (end-0)
+    - Padding on all sides (p-3)
+    */
+
+    top: 50%; /* Start positioning from 50% down the viewport */
+    transform: translateY(-50%); /* Move up by half its own height to truly center it */
+    z-index: 2000; /* Ensure it's above other content */
+    max-width: 350px; /* Prevent toasts from becoming too wide on large screens */
+}
+
+/* Bootstrap Toast styles - ensuring good appearance */
+.toast {
+    margin-bottom: 1rem; /* Space between multiple toasts */
+}
+
+/* You might want to adjust the background colors based on your theme */
+.bg-success { background-color: var(--bs-success) !important; }
+.bg-info { background-color: var(--bs-info) !important; }
+.bg-warning { background-color: var(--bs-warning) !important; }
+.bg-error { background-color: var(--bs-danger) !important; } /* Use danger for error */
+

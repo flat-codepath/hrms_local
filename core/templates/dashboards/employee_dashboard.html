@@ -1,0 +1,370 @@
+{% extends "base_app.html" %}
+
+{% block page_title %}
+     Wellcome back, {{ full_name }} 👋 
+{% endblock %}
+
+{% block page_subtitle %}
+    {{ current_date }}
+{% endblock %}
+
+{% block content %}
+    
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <!-- 1. All-Time Statistics (Top Section) -->
+    <h5 class="mb-3 fw-bold text-dark">Your All-Time Performance</h5>
+    <div class="row">
+        <!-- (All 4 cards: Present, Absent, Half Day, Late - as in previous step) -->
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-success" style="font-size: 0.9rem;">Total Present</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ total_present_days|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-success-subtle text-success"><i class="bi bi-calendar-check-fill"></i></div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-danger" style="font-size: 0.9rem;">Total Absent</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ total_absent_days|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-danger-subtle text-danger"><i class="bi bi-calendar-x-fill"></i></div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-warning" style="font-size: 0.9rem;">Total Half Days</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ total_half_days|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-warning-subtle text-warning"><i class="bi bi-clock-fill"></i></div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="content-card d-flex align-items-center justify-content-between p-4 shadow-sm h-100">
+                <div>
+                    <p class="text-uppercase mb-1 fw-bold text-info" style="font-size: 0.9rem;">Total Late</p>
+                    <h2 class="display-6 fw-bold mb-0 text-dark">{{ total_late_days|default:"0" }}</h2>
+                </div>
+                <div class="icon-wrap bg-info-subtle text-info"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            </div>
+        </div>
+    </div>
+    
+    <hr class="my-4">
+
+    <!-- 2. Today's Status & DYNAMIC Attendance Button -->
+    <div class="row align-items-center justify-content-between mb-4">
+        <div class="col-md-7 mb-3 mb-md-0">
+            <div class="content-card p-4 shadow-sm">
+                <div class="classd-flex align-items-center">
+                    <div class="me-4 text-primary" style="font-size: 2rem; float: left;">
+                        <i class="bi bi-calendar-event"></i>
+                    </div>
+                    <div>
+                        <p class="text-uppercase mb-0 fw-bold text-muted" style="font-size: 0.85rem;">Today's Attendance Status</p>
+                        <h3 class="mb-0 fw-bold status-{{ todays_status|lower|slugify }}">{{ todays_status }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-5 d-grid">
+            
+            <!-- A. Not Yet Checked In -->
+            {% if todays_status == "Not Marked" %}
+                <button type="button" class="btn btn-lg btn-primary shadow-lg mark-attendance-btn"
+                        data-bs-toggle="modal" data-bs-target="#checkInConfirmModal">
+                    <i class="bi bi-arrow-right-circle-fill me-2"></i> Mark Check-In
+                </button>
+            
+            <!-- B. Checked In, Not Checked Out -->
+            {% elif today_attendance and not today_attendance.check_out_time %}
+                <!-- Show a DIFFERENT button for Check-Out -->
+                <button type="button" class="btn btn-lg btn-danger shadow-lg" 
+                        data-bs-toggle="modal" 
+                        data-bs-target="{% if is_office_ip %}#checkOutNormalModal{% else %}#checkOutWarningModal{% endif %}">
+                    <i class="bi bi-box-arrow-left me-2"></i> Mark Check-Out
+                </button>
+            
+            <!-- C. Checked Out -->
+            {% else %}
+                <button type="button" class="btn btn-lg btn-secondary" disabled>
+                    <i class="bi bi-check-circle-fill me-2"></i> Attendance Completed
+                </button>
+            {% endif %}
+            
+        </div>
+    </div>
+
+    <!-- 3. Two-Column Layout (Monthly Summary & Log) -->
+    <!-- (This section is unchanged from the previous step) -->
+    <div class="row mt-5">
+        <!-- LEFT COLUMN: Monthly Summary -->
+        <div class="col-lg-5 mb-4 mb-lg-0">
+            <h5 class="mb-3 fw-bold text-dark">This Month's Summary</h5>
+            <div class="content-card p-4">
+                <ul class="list-group list-group-flush summary-list">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-briefcase-fill me-2 text-secondary"></i> Total Working Days</span>
+                        <strong class="display-6 fs-3">{{ monthly_summary.working_days|default:"0" }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-check-circle-fill me-2 text-success"></i> Days Present</span>
+                        <strong class="display-6 fs-3 text-success">{{ monthly_summary.present_days|default:"0" }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-x-circle-fill me-2 text-danger"></i> Days Absent</span>
+                        <strong class="display-6 fs-3 text-danger">{{ monthly_summary.absent_days|default:"0" }}</strong>
+                    </li>
+                </ul>
+                {% if holidays_this_month %}
+                    <h6 class="mt-4 mb-3 text-muted">Holidays This Month</h6>
+                    <ul class="list-group list-group-flush summary-list">
+                        {% for holiday in holidays_this_month %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-calendar-heart me-2 text-primary"></i> {{ holiday.name }}</span>
+                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">{{ holiday.date|date:"D, d M" }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Detailed Log Accordion -->
+        <div class="col-lg-7">
+            <h5 class="mb-3 fw-bold text-dark">Detailed Attendance Log</h5>
+            <!-- (The accordion from the previous step goes here, unchanged) -->
+            {% if attendance_by_month %}
+            <div class="accordion modern-accordion" id="attendanceAccordion">
+                {% for month_year, records in attendance_by_month.items %}
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="heading-{{ forloop.counter }}">
+                        <button class="accordion-button {% if month_year != current_month_key %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ forloop.counter }}">
+                            {{ month_year }}
+                        </button>
+                    </h2>
+                    <div id="collapse-{{ forloop.counter }}" class="accordion-collapse collapse {% if month_year == current_month_key %}show{% endif %}" data-bs-parent="#attendanceAccordion">
+                        <div class="accordion-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover mb-0">
+                                    <thead><tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th><th>Work Mode</th></tr></thead>
+                                    <tbody>
+                                        {% for record in records %}
+                                        <tr>
+                                            <td><strong>{{ record.date|date:"d M, Y" }}</strong></td>
+                                            <td>{{ record.check_in_time|date:"h:i A"|default:"--" }}</td>
+                                            <td>{{ record.check_out_time|date:"h:i A"|default:"--" }}</td>
+                                            <td><span class="badge status-badge-{{ record.status }}">{{ record.get_status_display }}</span></td>
+                                            <td><span class="badge work-mode-badge-{{ record.work_mode }}">{{ record.get_work_mode_display }}</span></td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="content-card p-4 text-center"><p class="text-muted mb-0">No attendance records found for this year.</p></div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- === MODALS === -->
+    
+    <!-- 1. Check-In Confirmation Modal -->
+    <div class="modal fade" id="checkInConfirmModal" tabindex="-1" aria-labelledby="checkInModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{% url 'add-attendance' %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="check-in">
+                    
+                    <div class="modal-header border-0">
+                        <h5 class="modal-title" id="checkInModalLabel">Confirm Check-In</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {% if is_office_ip %}
+                            <p>You are connecting from an <strong>Office IP</strong>. Your work mode will be set to <strong>'Office'</strong>.</p>
+                            <input type="hidden" name="work_mode_choice" value="office">
+                        {% elif is_wfh_allowed %}
+                            <p>You are <strong>not on an Office IP</strong>. Your work mode will be set to <strong>'Work From Home'</strong>.</p>
+                            <input type="hidden" name="work_mode_choice" value="wfh">
+                        {% else %}
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i> <strong>Warning:</strong> You are not on an Office IP and your profile is <strong>not approved for Work From Home</strong>. Your attendance will <strong>not</strong> be marked.
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        {% if not is_office_ip and not is_wfh_allowed %}
+                            <!-- Do not show confirm button if not allowed -->
+                        {% else %}
+                            <button type="submit" class="btn btn-primary">Confirm Check-In</button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 2. Check-Out Normal Modal -->
+    <div class="modal fade" id="checkOutNormalModal" tabindex="-1" aria-labelledby="checkOutNormalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{% url 'add-attendance' %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="check-out">
+                    <div class="modal-header border-0">
+                        <h5 class="modal-title" id="checkOutNormalLabel">Confirm Check-Out</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Are you sure you want to check-out for the day?</p>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</D>
+                        <button type="submit" class="btn btn-danger">Confirm Check-Out</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 3. Check-Out WARNING Modal (Not on Office IP) -->
+    <div class="modal fade" id="checkOutWarningModal" tabindex="-1" aria-labelledby="checkOutWarningLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{% url 'add-attendance' %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="check-out">
+                    <div class="modal-header border-0">
+                        <h5 class="modal-title text-danger" id="checkOutWarningLabel"><i class="bi bi-exclamation-triangle-fill"></i> Warning: Check-Out</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>You are <strong>not connected to the office network</strong>.</p>
+                        <p>Please ensure you inform your manager or HR. Are you sure you want to proceed with check-out?</p>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Yes, Check-Out Anyway</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_css %}
+<!-- (All the CSS from the previous step is still needed) -->
+<style>
+
+
+    /* --- Card Icons --- */
+    .icon-wrap {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    .bg-success-subtle { background-color: #d1e7dd !important; }
+    .bg-danger-subtle { background-color: #f8d7da !important; }
+    .bg-warning-subtle { background-color: #fff3cd !important; }
+    .bg-info-subtle { background-color: #cff4fc !important; }
+    .bg-primary-subtle { background-color: #cfe2ff !important; }
+    .text-primary-emphasis { color: #00417f !important; }
+
+    /* --- Mark Attendance Button --- */
+    .mark-attendance-btn {
+        padding: 1rem 1.5rem;
+        font-weight: 600;
+        border-radius: var(--border-radius);
+        transition: transform 0.2s ease;
+        background-image: linear-gradient(135deg, var(--primary-color), #007bff);
+        border: none;
+    }
+    .mark-attendance-btn:hover { transform: translateY(-2px); }
+    
+    /* --- Dynamic Status Text --- */
+    .status-present, .status-late, .status-half-day, .status-half_day { 
+        color: #198754; font-size: 1.8rem; 
+    }
+    .status-absent { color: #dc3545; font-size: 1.8rem; }
+    .status-not-marked { color: var(--muted-text); font-size: 1.8rem; }
+
+    /* --- Summary List --- */
+    .summary-list .list-group-item {
+        padding: 1.25rem 0;
+        border-color: var(--border-color);
+    }
+    .summary-list .list-group-item:first-child { padding-top: 0; }
+    .summary-list .list-group-item:last-child { border-bottom: 0; padding-bottom: 0;}
+    .summary-list span {
+        font-weight: 500;
+        color: var(--dark-text);
+    }
+    .summary-list i {
+        width: 20px;
+    }
+
+    /* --- Modern Accordion --- */
+    .modern-accordion .accordion-item {
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius) !important;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+    .modern-accordion .accordion-header {
+        margin-bottom: 0;
+    }
+    .modern-accordion .accordion-button {
+        font-weight: 600;
+        color: var(--dark-text);
+    }
+    .modern-accordion .accordion-button:focus {
+        box-shadow: none;
+    }
+    .modern-accordion .accordion-button:not(.collapsed) {
+        background-color: var(--primary-light);
+        color: var(--primary-color);
+    }
+    
+    /* --- Status Badges --- */
+    .status-badge-present, .status-badge-half_day, .status-badge-late {
+        background-color: var(--bs-success-bg-subtle);
+        color: var(--bs-success-text-emphasis);
+    }
+    .status-badge-absent {
+        background-color: var(--bs-danger-bg-subtle);
+        color: var(--bs-danger-text-emphasis);
+    }
+    
+    .work-mode-badge-office {
+        background-color: var(--bs-secondary-bg-subtle);
+        color: var(--bs-secondary-text-emphasis);
+    }
+    .work-mode-badge-wfh {
+        background-color: var(--bs-info-bg-subtle);
+        color: var(--bs-info-text-emphasis);
+    }
+
+    /* ... (all styles from previous answer) ... */
+    .icon-wrap{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem}.bg-success-subtle{background-color:#d1e7dd!important}.bg-danger-subtle{background-color:#f8d7da!important}.bg-warning-subtle{background-color:#fff3cd!important}.bg-info-subtle{background-color:#cff4fc!important}.bg-primary-subtle{background-color:#cfe2ff!important}.text-primary-emphasis{color:#00417f!important}.mark-attendance-btn{padding:1rem 1.5rem;font-weight:600;border-radius:var(--border-radius);transition:transform .2s ease;background-image:linear-gradient(135deg,var(--primary-color),#007bff);border:none}.mark-attendance-btn:hover{transform:translateY(-2px)}.status-present,.status-late,.status-half-day,.status-half_day{color:#198754;font-size:1.8rem}.status-absent{color:#dc3545;font-size:1.8rem}.status-not-marked{color:var(--muted-text);font-size:1.8rem}.summary-list .list-group-item{padding:1.25rem 0;border-color:var(--border-color)}.summary-list .list-group-item:first-child{padding-top:0}.summary-list .list-group-item:last-child{border-bottom:0;padding-bottom:0}.summary-list span{font-weight:500;color:var(--dark-text)}.summary-list i{width:20px}.modern-accordion .accordion-item{border:1px solid var(--border-color);border-radius:var(--border-radius)!important;overflow:hidden;margin-bottom:1rem}.modern-accordion .accordion-header{margin-bottom:0}.modern-accordion .accordion-button{font-weight:600;color:var(--dark-text)}.modern-accordion .accordion-button:focus{box-shadow:none}.modern-accordion .accordion-button:not(.collapsed){background-color:var(--primary-light);color:var(--primary-color)}.status-badge-present,.status-badge-half_day,.status-badge-late{background-color:var(--bs-success-bg-subtle);color:var(--bs-success-text-emphasis)}.status-badge-absent{background-color:var(--bs-danger-bg-subtle);color:var(--bs-danger-text-emphasis)}.work-mode-badge-office{background-color:var(--bs-secondary-bg-subtle);color:var(--bs-secondary-text-emphasis)}.work-mode-badge-wfh{background-color:var(--bs-info-bg-subtle);color:var(--bs-info-text-emphasis)}
+</style>
+{% endblock %}

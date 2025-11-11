@@ -1,0 +1,269 @@
+{% extends "base_app.html" %}
+{% load app_filters %}
+{% load static %}
+
+{% block page_title %}
+    Edit Profile: {{ user_to_edit.full_name|default:user_to_edit.email }}
+{% endblock %}
+
+{% block page_subtitle %}
+    Update employee details, permissions, and review attendance records
+{% endblock %}
+
+{% block content %}
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+
+            <ul class="nav nav-tabs nav-fill mb-3 profile-tabs" id="profileTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-pane" type="button" role="tab" aria-controls="profile-pane" aria-selected="true">
+                        <i class="bi bi-person-vcard-fill me-2"></i> Profile & Settings
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="attendance-tab" data-bs-toggle="tab" data-bs-target="#attendance-pane" type="button" role="tab" aria-controls="attendance-pane" aria-selected="false">
+                        <i class="bi bi-calendar-check-fill me-2"></i> Attendance Log
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="payslip-tab" data-bs-toggle="tab" data-bs-target="#payslip-pane" type="button" role="tab" aria-controls="payslip-pane" aria-selected="false">
+                        <i class="bi bi-cash-stack me-2"></i> Generate Payslip
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="profileTabContent">
+                
+                <div class="tab-pane fade show active" id="profile-pane" role="tabpanel" aria-labelledby="profile-tab" tabindex="0">
+                    <div class="content-card profile-card p-4 p-md-5">
+                        
+                        <form method="POST" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            
+                            <div class="row g-4">
+                                <div class="col-lg-6">
+                                    <h5 class="fw-bold text-dark mb-4 border-bottom pb-2">Personal & Contact</h5>
+                                    
+                                    <div class="form-floating mb-3">
+                                        {{ user_form.full_name }}
+                                        <label for="{{ user_form.full_name.id_for_label }}">Full Name</label>
+                                    </div>
+                                    <div class="form-floating mb-3">
+                                        {{ user_form.email }}
+                                        <label for="{{ user_form.email.id_for_label }}">Email Address</label>
+                                    </div>
+                                    <div class="form-floating mb-3">
+                                        {{ profile_form.phone_number }}
+                                        <label for="{{ profile_form.phone_number.id_for_label }}">Phone Number</label>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-md-7">
+                                            <div class="form-floating mb-3">
+                                                {{ profile_form.date_of_birth }}
+                                                <label for="{{ profile_form.date_of_birth.id_for_label }}">Date of Birth</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-5">
+                                            <div class="form-floating mb-3">
+                                                {{ profile_form.gender }}
+                                                <label for="{{ profile_form.gender.id_for_label }}">Gender</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-floating mb-3">
+                                        {{ profile_form.address }}
+                                        <label for="{{ profile_form.address.id_for_label }}">Address</label>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-lg-6">
+                                    <h5 class="fw-bold text-dark mb-4 border-bottom pb-2">HR & Payroll</h5>
+
+                                    <div class="form-floating mb-3">
+                                        {{ profile_form.department }}
+                                        <label for="{{ profile_form.department.id_for_label }}">Department</label>
+                                    </div>
+                                    <div class="form-floating mb-3">
+                                        {{ profile_form.account_number }}
+                                        <label for="{{ profile_form.account_number.id_for_label }}">Bank Account Number</label>
+                                    </div>
+                                    <div class="form-floating mb-3">
+                                        {{ profile_form.IFSC_code }}
+                                        <label for="{{ profile_form.IFSC_code.id_for_label }}">IFSC Code</label>
+                                    </div>
+                                    
+                                    <div class="form-check form-switch mt-4 p-3 rounded" style="background-color: var(--light-bg); border: 1px solid var(--border-color);">
+                                        {{ profile_form.is_wfh_allowed }}
+                                        <label class="form-check-label" for="{{ profile_form.is_wfh_allowed.id_for_label }}">
+                                            <strong>Work From Home Allowed?</strong>
+                                        </label>
+                                        <small class="d-block text-muted">
+                                            Enable to allow employee to clock in remotely.
+                                        </small>
+                                    </div>
+                                    
+                                    </div>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <div class="d-flex justify-content-end">
+                                <a href="{% url 'employee-list' %}" class="btn btn-outline-secondary me-3">
+                                    <i class="bi bi-arrow-left-circle me-1"></i> Back to List
+                                </a>
+                                <button type="submit" class="btn btn-primary" style="padding: 0.6rem 1.25rem; font-weight: 600;">
+                                    <i class="bi bi-save me-1"></i> Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="attendance-pane" role="tabpanel" aria-labelledby="attendance-tab" tabindex="0">
+                    <div class="content-card profile-card p-4 mt-3">
+                        <h5 class="fw-bold text-dark mb-3">Recent Attendance (Last 30 Records)</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Check In</th>
+                                        <th>Check Out</th>
+                                        <th>Status</th>
+                                        <th>Work Mode</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in attendance_records %}
+                                    <tr>
+                                        <td><strong>{{ record.date|date:"d M, Y" }}</strong></td>
+                                        <td>{{ record.check_in_time|date:"h:i A"|default:"--" }}</td>
+                                        <td>{{ record.check_out_time|date:"h:i A"|default:"--" }}</td>
+                                        <td>
+                                            <span class="badge status-badge-{{ record.status }}">{{ record.get_status_display }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge work-mode-badge-{{ record.work_mode }}">{{ record.get_work_mode_display }}</span>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center p-5 text-muted">No attendance records found.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="payslip-pane" role="tabpanel" aria-labelledby="payslip-tab" tabindex="0">
+                    <div class="content-card profile-card p-4 p-md-5 mt-3">
+                        
+                        <h4 class="fw-bold text-dark mb-4 border-bottom pb-2">Payslip Generation for {{ user_to_edit.full_name|default:user_to_edit.email }}</h4>
+                        <p class="text-muted">Select the payroll period and click 'Generate' to queue the payslip for delivery.</p>
+
+                        <div class="p-4 rounded" style="border: 2px solid var(--primary-light);">
+                            <form method="POST" action="{% url 'generate-payslip-from-profile' user_to_edit.id %}" class="needs-validation" novalidate>
+                                {% csrf_token %}
+                                
+                                <div class="row align-items-end g-3">
+                                    
+                                    <div class="col-md-4">
+                                        <label class="form-label mb-1 fw-bold">Payroll Month</label>
+                                        <select name="month" class="form-select" required>
+                                            {% for month_val in "1,2,3,4,5,6,7,8,9,10,11,12"|split:"," %}
+                                               
+                                                    <option value="{{ month_val }}" {% if month_val == current_month|stringformat:"i" %}selected{% endif %}>
+                                                        {{ month_val|date_to_month_name }}
+                                                    </option>
+                                               
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label class="form-label mb-1 fw-bold">Payroll Year</label>
+                                        <select name="year" class="form-select" required>
+                                            {% for y in "2024,2025,2026"|split:"," %}
+                                                <option value="{{ y }}" {% if y|stringformat:"i" == current_year|stringformat:"i" %}selected{% endif %}>{{ y }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-md-5 d-grid">
+                                        <button type="submit" class="btn btn-primary btn-lg-custom">
+                                            <i class="bi bi-send-fill me-2"></i> Generate Payslip
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            <small class="d-block mt-3 text-muted">A background job (Celery) will be queued to process and deliver the payslip.</small>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Tabs Styling - Flat and On-Brand */
+    .profile-tabs {
+        border-bottom: 2px solid var(--border-color);
+    }
+    .profile-tabs .nav-link {
+        border: none;
+        border-bottom: 2px solid transparent;
+        font-weight: 600;
+        color: var(--muted-text);
+        padding: 0.75rem 1.25rem;
+    }
+    .profile-tabs .nav-link.active {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+        background-color: transparent;
+    }
+    
+    /* Card Style - Clean and Flat */
+    .profile-card {
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius);
+        background-color: var(--white-bg);
+        /* Ensure it remains flat */
+        box-shadow: none !important;
+    }
+
+    /* Form Fields - Floating Labels already handle modern look */
+    .form-floating > label {
+        color: var(--muted-text);
+    }
+
+    /* Badges for the attendance log */
+    .status-badge-present, .status-badge-half_day, .status-badge-late {
+        background-color: var(--bs-success-bg-subtle);
+        color: var(--bs-success-text-emphasis);
+    }
+    .status-badge-absent {
+        background-color: var(--bs-danger-bg-subtle);
+        color: var(--bs-danger-text-emphasis);
+    }
+    .work-mode-badge-office {
+        background-color: var(--bs-secondary-bg-subtle);
+        color: var(--bs-secondary-text-emphasis);
+    }
+    .work-mode-badge-wfh {
+        background-color: var(--bs-info-bg-subtle);
+        color: var(--bs-info-text-emphasis);
+    }
+    
+    /* Table inside the tab */
+    .table-striped > tbody > tr:nth-of-type(odd) > * {
+        --bs-table-accent-bg: var(--light-bg); 
+    }
+</style>
+{% endblock %}
