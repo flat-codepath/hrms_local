@@ -33,32 +33,33 @@ def invite_employee(request):
             try:
                 Invite.objects.get(email=email)
             except:
-                messages.warning(request, f"User is already in the Inviate list")
-                form = InviteForm()
-                return render(request, 'invite.html',{'form': form})
-                
-            invite = Invite.objects.create(
-                email=email,
-                invited_by=request.user,
-                role=role,
-            )
+                invite = Invite.objects.create(
+                    email=email,
+                    invited_by=request.user,
+                    role=role,
+                )
 
-            accept_url = invite.get_accept_url(request)
-            Utils.email_sender(
-                subject="You're invited to join our platform",
-                message=f"Please accept the invite by clicking the following link: {accept_url}",
-                from_email=os.environ.get('DEFAULT_FROM_EMAIL') if os.environ.get('DEFAULT_FROM_EMAIL') else 'noreply@example.com',
-                recipient_list=[email],
-                html_message="invite_template.html",
-                context={"accept_url": accept_url}
-            )
-            # Logic to create and send invite goes here
+                accept_url = invite.get_accept_url(request)
+                Utils.email_sender.delay(
+                    subject="You're invited to join our platform",
+                    message=f"Please accept the invite by clicking the following link: {accept_url}",
+                    from_email=os.environ.get('DEFAULT_FROM_EMAIL') if os.environ.get('DEFAULT_FROM_EMAIL') else 'noreply@example.com',
+                    recipient_list=[email],
+                    html_message="invite_template.html",
+                    context={"accept_url": accept_url}
+                )
+                # Logic to create and send invite goes here
+                messages.success(request, f"Invitation sent to {email}")
+                form = InviteForm()
+                return render(request, 'invite.html', {'form': form})
+
+            messages.warning(request,f"Inviation is already sent to the this email")
             form = InviteForm()
-            messages.success(request, f"Invitation sent to {email}")
+            return render(request, 'invite.html', {'form': form})
         else:
             messages.error(request, "Failed to send invitation.")
-        
-        return render(request, 'invite.html', {'form': form})
+            form = InviteForm()
+            return render(request, 'invite.html', {'form': form})
     else:
         form = InviteForm()
     return render(request, 'invite.html', {'form': form})
@@ -105,7 +106,7 @@ def accept_invite(request, token):
 
             messages.success(request, "Your account has been created successfully. You can now log in.")
             # Redirect to login page or dashboard
-            redirect('login')
+            redirect('accounts:login')
     else:
         form = AcceptInviteForm()
     return render(request, "accept_invite.html", {"form": form, "valid": True})

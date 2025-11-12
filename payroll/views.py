@@ -9,6 +9,9 @@ from .models import Payslip, UserProfile
 from .tasks import generate_payslip_for_employee, add
 from django.http import HttpResponse
 
+from datetime import date
+from django.http import HttpResponseRedirect # Important for redirecting back
+
 # Create your views here.
 
 
@@ -82,20 +85,17 @@ def download_payslip_view(request, payslip_id):
 
 
 
-from datetime import date
-from django.http import HttpResponseRedirect # Important for redirecting back
-from hrms_local.celery import app
+
 @login_required
 def generate_payslip_from_profile_view(request, user_id):
     """
     Handles POST request from the employee profile page to generate a payslip.
     """
     if request.method == 'POST':
-        print("-----------------POST")
         # Get Month and Year from the hidden/POST fields on the profile page
         month = int(request.POST.get('month', date.today().month))
         year = int(request.POST.get('year', date.today().year))
-        print(month, year)
+        
         
         try:
             profile = UserProfile.objects.select_related('user').get(user_id=user_id)
@@ -110,11 +110,10 @@ def generate_payslip_from_profile_view(request, user_id):
             messages.warning(request, f"Cannot run payroll for {profile.user.full_name}: Missing Salary Structure.")
             return HttpResponseRedirect(request.META.get('HTTP_REFERER', reverse('employee-list')))
 
-
         # 1. Queue the payroll task for the single employee
+
         generate_payslip_for_employee.delay(profile.id, year, month)
-        # result =add.delay(3,5999)
-        # print(result)
+
         
         
         messages.success(request, f"Payslip for {profile.user.full_name} ({month}/{year}) has been queued for generation.")

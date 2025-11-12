@@ -12,6 +12,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 from django.contrib.messages import constants as messages
+from dotenv import load_dotenv
+
+
+# Load .env before accessing environment variables
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -158,14 +163,11 @@ REDIS_HOST=os.environ.get("REDIS_SERVER")
 print(REDIS_HOST)
 
 # Redis as message broker
-CELERY_BROKER_URL = f'redis://{REDIS_HOST}:6379/0'
+# CELERY_BROKER_URL = f'redis://:6379/0'
 
-# Store task results (optional)
+CELERY_BROKER_URL = f'redis://{REDIS_HOST}:6379/0'
 CELERY_RESULT_BACKEND = f'redis://{REDIS_HOST}:6379/0'
 
-print(CELERY_BROKER_URL)
-
-# Optional: to make results visible in Django Admin or logging
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'

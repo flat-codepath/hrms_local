@@ -18,14 +18,15 @@ def get_pay_cycle_dates(year, month):
     settings = PayrollSettings.objects.first() # Get the default settings
     
     # End date is simple: 24th of the given month
-    pay_cycle_end = datetime(year, month, settings.pay_cycle_end_day).date()  #2025-11-24
+    pay_cycle_end = datetime(year, month, settings.pay_cycle_end_day).date()  #2025-11-25
     
     # Start date: Go to the 1st of the end month, go back 1 day, then set day to 25
-    first_of_end_month = pay_cycle_end.replace(day=1) #2025-11-1
+    first_of_end_month = pay_cycle_end.replace(day=1) #2025-10-1
     last_of_prev_month = first_of_end_month - timedelta(days=1)  # 2025-10-31
-    pay_cycle_start = last_of_prev_month.replace(day=settings.pay_cycle_start_day) #2025-10-25
+    pay_cycle_start = last_of_prev_month.replace(day=settings.pay_cycle_start_day) #2025-10-26
     
     return pay_cycle_start, pay_cycle_end
+
 
 # --- The Main Celery Task ---
 @shared_task
@@ -43,6 +44,7 @@ def generate_payslip_for_employee(profile_id, year, month):
 
     # --- 1. Define Pay Cycle and Date Range ---
     start_date, end_date = get_pay_cycle_dates(year, month)
+    print(start_date,end_date)
     all_cycle_dates = [start_date + timedelta(days=x) for x in range((end_date - start_date).days + 1)]
     
     # --- 2. Get All Required Data ---
@@ -137,8 +139,8 @@ def generate_payslip_for_employee(profile_id, year, month):
             'professional_tax_deducted': structure.professional_tax_monthly,
             'employee_pf_deducted': structure.employee_pf_monthly * payout_percentage,
             
-            'total_deductions': structure.total_deductions_monthly,
-            'net_salary': final_gross_salary - structure.total_deductions_monthly,
+            # 'total_deductions': structure.professional_tax_monthly + (structure.employee_pf_monthly * payout_percentage),
+            # 'net_salary': final_gross_salary - structure.total_deductions_monthly,
             'status': 'Generated'
         }
     )

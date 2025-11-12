@@ -14,6 +14,8 @@ app = Celery('hrms_local')
 # Load settings from Django settings, using CELERY_ prefix
 app.config_from_object('django.conf:settings', namespace='CELERY')
 
+print(app)
+
 
 # Auto-discover tasks from all registered Django app configs
 app.autodiscover_tasks()

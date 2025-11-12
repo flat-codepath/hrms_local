@@ -89,7 +89,7 @@ def add_attendance(request):
                 work_mode=work_mode,
                 ip_address=user_ip
             )
-            messages.success(request, f"Checked-In successfully at {now.strftime('%-I:%M %p')} ({work_mode.upper()}).")
+            messages.success(request, f"Checked-In successfully at {now.strftime('%#I:%M %p')} ({work_mode.upper()}).")
 
         elif action == 'check-out':
             # --- HANDLE CHECK-OUT ---
@@ -102,7 +102,7 @@ def add_attendance(request):
                     # You could add logic here to check IP again if required
                     # For example: record.notes = "Checked out from non-office IP"
                     record.save()
-                    messages.success(request, f"Checked-Out successfully at {now.strftime('%-I:%M %p')}.")
+                    messages.success(request, f"Checked-Out successfully at {now.strftime('%#I:%M %p')}.")
             except Attendance.DoesNotExist:
                 messages.error(request, "Cannot check-out: No check-in record found for today.")
 

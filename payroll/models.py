@@ -103,7 +103,13 @@ class Payslip(models.Model):
     # Status
     status = models.CharField(max_length=20, default="Generated")
     generated_at = models.DateTimeField(auto_now_add=True)
-    
+
+    def save(self, *args, **kwargs):
+        self.total_deductions=self.professional_tax_deducted + self.employee_pf_deducted
+        print(self.total_deductions,'-----------------------------')
+        self.net_salary=self.gross_salary_earned - self.total_deductions
+        super().save(*args, **kwargs) 
+
     class Meta:
         ordering = ['-year', '-month']
         unique_together = ('employee', 'month', 'year')
