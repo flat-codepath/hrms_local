@@ -11,12 +11,16 @@ from accounts.models import User,UserProfile,Invite
 from accounts.forms import UserUpdateForm,HRProfileUpdateForm
 from .utils import get_client_ip
 from .models import OfficeIP,Department
-
+from core.utils import hr_required
 
 
 from datetime import date, datetime,timedelta
 import itertools
 import calendar
+
+import logging
+logger = logging.getLogger(__name__)
+
 
 # Create your views here.
 def landing_page(request):
@@ -45,7 +49,7 @@ def dashboard(request):
             profile = UserProfile.objects.get(user=request.user)
             user_ip = get_client_ip(request)
             print(user_ip,'--------------------------------------------------------------')
-            
+
             is_office_ip = OfficeIP.objects.filter(ip_address=user_ip).exists()
             is_wfh_allowed = profile.is_wfh_allowed
             
@@ -162,14 +166,7 @@ def dashboard(request):
     return render(request, template_name, context)
 
 
-def hr_required(function):
-    def wrap(request, *args, **kwargs):
-        if request.user.role in ['hr', 'superadmin']:
-            return function(request, *args, **kwargs)
-        else:
-            messages.error(request, "You do not have permission to access this page.")
-            return redirect('dashboard')
-    return wrap
+
 
 
 @login_required
@@ -217,6 +214,7 @@ def employee_profile_view(request, user_id):
         profile_form = HRProfileUpdateForm(request.POST, request.FILES, instance=profile_to_edit)
         
         if user_form.is_valid() and profile_form.is_valid():
+            print(user_form.cleaned_data,'======================================')
             user_form.save()
             profile_form.save()
             messages.success(request, f"{user_to_edit.full_name}'s profile has been updated.")

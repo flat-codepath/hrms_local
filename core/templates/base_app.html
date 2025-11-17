@@ -152,7 +152,7 @@
                     <!-- === END NOTIFICATION BELL === -->
                     
                     <div class="dropdown">
-                        <img src="https://placehold.co/100x100/f0f7ff/005A9C?text={{ request.user.full_name|first|upper|default:'U' }}" 
+                        <img src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% else %}https://placehold.co/40x40/f0f7ff/005A9C?text={{ profile.user.full_name|first|upper|default:'U' }}{% endif %}" 
                              alt="Profile" 
                              class="profile-pic"
                              id="dropdownUser" 

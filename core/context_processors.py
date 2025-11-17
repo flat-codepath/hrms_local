@@ -12,6 +12,7 @@ def unread_notifications(request):
                'current_date': now.strftime('%A, %d-%m-%Y'),
                'greeting': "Good morning" if now.hour < 12 else "Good afternoon" if now.hour < 18 else "Good evening",
                'current_month': datetime.now().month, # New
-               'current_year': datetime.now().year    # New
+               'current_year': datetime.now().year,    # New
+               'profile':request.user.userprofile
          }
     return {}

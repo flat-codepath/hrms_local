@@ -11,6 +11,9 @@ from django.core.signing import Signer, BadSignature, SignatureExpired
 from django.contrib.auth import authenticate, login,logout
 from django.views.decorators.http import require_http_methods as required_methods
 
+
+
+
 def is_superadmin(user):
     return user.role == "superadmin" or user.role == "hr" or user.is_superuser
 

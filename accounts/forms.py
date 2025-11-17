@@ -49,7 +49,7 @@ class HRProfileUpdateForm(forms.ModelForm):
         model = UserProfile
         fields = [
             'department', 'phone_number', 'address', 'date_of_birth', 'gender',
-            'account_number', 'IFSC_code', 'is_wfh_allowed'
+            'account_number', 'IFSC_code', 'is_wfh_allowed','profile_picture'
         ]
         # Apply Bootstrap classes directly to the form widgets
         widgets = {
@@ -60,4 +60,5 @@ class HRProfileUpdateForm(forms.ModelForm):
             'account_number': forms.TextInput(attrs={'class': 'form-control'}),
             'IFSC_code': forms.TextInput(attrs={'class': 'form-control'}),
             'is_wfh_allowed': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'profile_picture': forms.ClearableFileInput(attrs={'class': 'form-control'})
         }

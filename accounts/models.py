@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Department
+import uuid
 # Create your models here.
 
 
@@ -36,6 +37,7 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser,PermissionsMixin):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     ROLE_CHOICES = [
         ("superadmin", "SuperAdmin"),
         ("hr", "HR"),
@@ -89,7 +91,9 @@ class Invite(models.Model):
 
 
 class UserProfile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(User, on_delete=models.CASCADE)
+    employee_id=models.CharField(max_length=20, unique=True, blank=True, null=True, editable=False)
     department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True, related_name="employees")
 
     # Personal details (editable by user)
@@ -107,6 +111,22 @@ class UserProfile(models.Model):
     account_number = models.CharField(max_length=30, blank=True)
     IFSC_code = models.CharField(max_length=20, blank=True)
     is_wfh_allowed = models.BooleanField(default=False)
+
+    
+    def save(self, *args, **kwargs):
+        if self.employee_id is None:
+            last_user=UserProfile.objects.order_by('-id').first()
+            if last_user and last_user.employee_id:
+                last_num = int(last_user.employee_id.replace("PTC", ""))
+                new_num = last_num + 1
+            else:
+                new_num = 1 
+
+            self.employee_id = f"PTC{new_num:03d}"
+            super().save(*args, **kwargs)
+        super().save(*args,**kwargs)
+
+
 
     def __str__(self):
         return f"{self.user} ({self.department})"

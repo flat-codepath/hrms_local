@@ -2,6 +2,28 @@ from django.db import models
 import uuid
 
 
+
+class Company(models.Model):
+    name = models.CharField(max_length=255, default="Your Company")
+    logo = models.ImageField(upload_to='company_logo/', null=True, blank=True)
+    email = models.EmailField(blank=True, null=True)
+    web = models.URLField(blank=True, null=True)
+    address = models.TextField(blank=True, null=True)
+    cin_number = models.CharField(max_length=50, blank=True, null=True)
+    gst_number = models.CharField(max_length=50, blank=True, null=True)
+
+    def __str__(self):
+        return self.name
+        
+    class Meta:
+        verbose_name_plural = "Companies"
+
+    # We use a static method to easily fetch the single company instance
+    @staticmethod
+    def get_company():
+        return Company.objects.first()
+
+
 # Create your models here.
 class Department(models.Model):
     name = models.CharField(max_length=100, unique=True)

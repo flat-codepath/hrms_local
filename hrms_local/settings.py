@@ -159,14 +159,11 @@ DEFAULT_FROM_EMAIL=os.environ.get('EMAIL_FROM')
 
 
 # loading the redis server ip
-REDIS_HOST=os.environ.get("REDIS_SERVER")
-print(REDIS_HOST)
+REDIS_HOST = os.environ.get("REDIS_SERVER", "redis")  # default to 'redis' service if env var not set
+REDIS_PORT = os.environ.get("REDIS_PORT", 6379)
 
-# Redis as message broker
-# CELERY_BROKER_URL = f'redis://:6379/0'
-
-CELERY_BROKER_URL = f'redis://{REDIS_HOST}:6379/0'
-CELERY_RESULT_BACKEND = f'redis://{REDIS_HOST}:6379/0'
+CELERY_BROKER_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}/0'
+CELERY_RESULT_BACKEND = f'redis://{REDIS_HOST}:{REDIS_PORT}/0'
 
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payslip</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            font-size: 10pt;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: top;
+            border-bottom: 2px solid #005A9C;
+            padding-bottom: 10px;
+        }
+        .company-name {
+            color: #005A9C;
+            font-size: 24pt;
+            font-weight: 700;
+        }
+        .header-right {
+            text-align: right;
+        }
+        .header-right h4 {
+            font-size: 16pt;
+            margin: 0 0 5px 0;
+        }
+        .header-right p {
+            margin: 0;
+            font-size: 9pt;
+        }
+        .employee-details {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            font-size: 9pt;
+        }
+        .summary {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .summary h1 {
+            color: #005A9C;
+            font-size: 28pt;
+            font-weight: 700;
+            margin: 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th {
+            background-color: #f8f9fa;
+            text-align: left;
+            padding: 10px;
+            font-size: 10pt;
+            border-bottom: 1px solid #ccc;
+        }
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .text-end {
+            text-align: right;
+        }
+        .fw-bold {
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <div class="company-name">Employs</div>
+                <p>Your Company Address, City, State, 12345</p>
+            </div>
+            <div class="header-right">
+                <h4>Salary Slip</h4>
+                <p><strong>For the period:</strong> {{ payslip.pay_cycle_start|date:"d M Y" }} - {{ payslip.pay_cycle_end|date:"d M Y" }}</p>
+            </div>
+        </div>
+
+        <div class="employee-details">
+            <div>
+                <strong>Employee:</strong> {{ employee.user.full_name|default:employee.user.email }}<br>
+                <strong>Department:</strong> {{ employee.department.name|default:"N/A" }}<br>
+            </div>
+            <div>
+                <strong>Paid Days:</strong> <span style="color: green; font-weight: 700;">{{ payslip.paid_days }}</span><br>
+                <strong>LOP Days:</strong> <span style="color: red; font-weight: 700;">{{ payslip.lop_days }}</span>
+            </div>
+        </div>
+
+        <table>
+            <tr>
+                <th>EARNINGS</th>
+                <th class="text-end">AMOUNT (₹)</th>
+                <th>DEDUCTIONS</th>
+                <th class="text-end">AMOUNT (₹)</th>
+            </tr>
+            <tr>
+                <td>Basic Salary</td>
+                <td class="text-end">₹{{ payslip.basic_earned|floatformat:2 }}</td>
+                <td>Professional Tax</td>
+                <td class="text-end">₹{{ payslip.professional_tax_deducted|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>House Rent Allowance (HRA)</td>
+                <td class="text-end">₹{{ payslip.hra_earned|floatformat:2 }}</td>
+                <td>Employee Provident Fund (PF)</td>
+                <td class="text-end">₹{{ payslip.employee_pf_deducted|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Travel Allowance</td>
+                <td class="text-end">₹{{ payslip.travel_allowance_earned|floatformat:2 }}</td>
+                <td></td>
+                <td class="text-end"></td>
+            </tr>
+            <tr>
+                <td>Medical Allowance</td>
+                <td class="text-end">₹{{ payslip.medical_allowance_earned|floatformat:2 }}</td>
+                <td></td>
+                <td class="text-end"></td>
+            </tr>
+            <tr>
+                <td>Special Allowance</td>
+                <td class="text-end">₹{{ payslip.special_allowance_earned|floatformat:2 }}</td>
+                <td></td>
+                <td class="text-end"></td>
+            </tr>
+            <tr class="fw-bold" style="background-color: #f8f9fa;">
+                <td>GROSS EARNED</td>
+                <td class="text-end">₹{{ payslip.gross_salary_earned|floatformat:2 }}</td>
+                <td>TOTAL DEDUCTIONS</td>
+                <td class="text-end">₹{{ payslip.total_deductions|floatformat:2 }}</td>
+            </tr>
+        </table>
+        
+        <div class="summary" style="margin-top: 30px;">
+            <p style="margin: 0; font-size: 14pt; font-weight: 600;">NET SALARY (Cash in Hand)</p>
+            <h1>₹{{ payslip.net_salary|floatformat:2 }}</h1>
+        </div>
+    </div>
+</body>
+</html>

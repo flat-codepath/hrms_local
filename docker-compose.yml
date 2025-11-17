@@ -1,0 +1,27 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    command: python3 manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app          # Mount local folder for live updates
+    env_file:
+      - .env
+
+  celery:
+    build: .
+    command: celery -A hrms_local worker --loglevel=Debug
+    volumes:
+      - .:/app
+    # environment:
+    #   - CELERY_BROKER_URL=redis://<remote-ec2-ip>:6379/0
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"

@@ -34,7 +34,7 @@ class PayrollSettings(models.Model):
 
 class SalaryStructure(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    employee = models.OneToOneField(UserProfile, on_delete=models.CASCADE, 
+    employee = models.OneToOneField('accounts.UserProfile', on_delete=models.CASCADE, 
                                     related_name="salary_structure")
     
     ctc = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, 
@@ -69,7 +69,7 @@ class SalaryStructure(models.Model):
 # This model stores the *result* of a payroll calculation.
 class Payslip(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    employee = models.ForeignKey(UserProfile, on_delete=models.CASCADE, 
+    employee = models.ForeignKey('accounts.UserProfile', on_delete=models.CASCADE, 
                                  related_name="payslips")
     
     month = models.IntegerField()
@@ -102,6 +102,15 @@ class Payslip(models.Model):
 
     # Status
     status = models.CharField(max_length=20, default="Generated")
+    pdf_file = models.FileField(upload_to='payslips/%Y/%m/', null=True, blank=True)
+
+    STATUS_CHOICES = [
+        ('Generated', 'Generated (Pending Payment)'),
+        ('Paid', 'Paid (Visible to Employee)'),
+        ('Error', 'Error'),
+    ]
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Generated")
     generated_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
