@@ -45,6 +45,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'my-payslips' or request.resolver_match.url_name == 'my-payslip-detail' %}active{% endif %}" 
+                    href="{% url 'my-payslips' %}">
+                        <i class="bi bi-receipt-cutoff"></i> Payslips
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" href="#">
                         <i class="bi bi-check-circle-fill"></i> Approvals
                     </a>

@@ -41,22 +41,23 @@ def get_pay_cycle_dates(year, month):
 #         }
 
 @shared_task
-def generate_payslip_for_employee(profile_id, year, month):
+def generate_payslip_for_employee(payslip_id):
     try:
-        employee = UserProfile.objects.select_related('user', 'department').get(id=profile_id)
+        payslip = Payslip.objects.select_related('employee__user', 'employee__department').get(id=payslip_id)
+        employee = payslip.employee
         structure = employee.salary_structure
         settings = PayrollSettings.objects.first()
+        company_info = Company.get_company()
     except Exception as e:
-        return f"Failed to fetch profile or settings for {profile_id}: {e}"
+        Payslip.objects.filter(id=payslip_id).update(status='Error')
+        return f"Error fetching data for payslip {payslip_id}: {e}"
     
-    # --- 1. Get Company Info ---
-    company_info = Company.get_company()
 
-    # --- 1. Define Pay Cycle and Date Range ---
-    start_date, end_date = get_pay_cycle_dates(year, month)
+    #1. Define Pay Cycle and Date Range
+    start_date, end_date = get_pay_cycle_dates(payslip.year, payslip.month)
     all_cycle_dates = [start_date + timedelta(days=x) for x in range((end_date - start_date).days + 1)]
     
-    # --- 2. Get All Required Data ---
+    #2. Get All Required Data 
     paid_week_offs = [int(day_str) for day_str in settings.week_offs.split(',')]
     holidays = set(Holiday.objects.filter(date__range=(start_date, end_date)).values_list('date', flat=True))
     
@@ -89,7 +90,7 @@ def generate_payslip_for_employee(profile_id, year, month):
         elif status is None and day < timezone.localdate():
             lop_days += Decimal(1.0) # Absent
             
-    # --- 4. Calculate Per-Day Rate & Final Payout ---
+    #Calculate Per-Day Rate & Final Payout 
     if total_working_days_in_cycle == 0:
         # This handles a month of all holidays/leave (e.g., maternity)
         per_day_rate = Decimal(0.0)
@@ -101,7 +102,7 @@ def generate_payslip_for_employee(profile_id, year, month):
     final_gross_salary = structure.gross_monthly - total_lop_deduction
     payout_percentage = final_gross_salary / structure.gross_monthly if structure.gross_monthly > 0 else 0
     
-    # --- 5. Prepare Payslip Data Dictionary ---
+    # 5. Prepare Payslip Data Dictionary
     payslip_data = {
         'pay_cycle_start': start_date,
         'pay_cycle_end': end_date,
@@ -129,21 +130,20 @@ def generate_payslip_for_employee(profile_id, year, month):
         logger.info(f"Generated HTML for {employee.user.email}:\n{html_string}")
         pdf = HTML(string=html_string).write_pdf()
         
-        pdf_name = f"Payslip_{employee.employee_id}_{year}_{month}.pdf"
+        pdf_name = f"Payslip_{employee.employee_id}_{payslip.year}_{payslip.month}.pdf"
         pdf_file = ContentFile(pdf, name=pdf_name)
         
         # Add the file to our data dictionary
         payslip_data['pdf_file'] = pdf_file
     
     except Exception as e:
+        payslip_data['status'] = 'Error'
         return f"Error generating PDF for {employee.user.email}: {e}"
 
-    #  Save Payslip Object to DB 
-    payslip, created = Payslip.objects.update_or_create(
-        employee=employee, month=month, year=year,
-        defaults=payslip_data,
-        
-    )
+    # Save All Data to the Payslip Object
+    for key, value in payslip_data.items():
+        setattr(payslip, key, value)
+    payslip.save()
     
-    return f"Payslip {'created' if created else 'updated'} for {employee.user.email} for {month}/{year}."
+    return f"Payslip {payslip_id} processed with status: {payslip.status}"
 

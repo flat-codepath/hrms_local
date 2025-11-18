@@ -1,0 +1,217 @@
+{% extends "base_app.html" %}
+{% load static %}
+{% load app_filters %}
+
+{% block page_title %}
+         Wellcome back, {{ full_name }} 👋 
+{% endblock %}
+
+{% block page_subtitle %}
+    Access your monthly payslip history
+{% endblock %}
+
+{% block content %}
+    
+    <div class="row">
+        
+        <!-- ========================== -->
+        <!-- LEFT COLUMN: PDF VIEWER    -->
+        <!-- ========================== -->
+        <div class="col-lg-8 mb-4">
+            
+            <!-- 1. Main Card Container -->
+            <div class="content-card shadow-sm border-0 overflow-hidden d-flex flex-column" style="height: 120vh; min-height: 600px;">
+                
+                <!-- A. Header -->
+                <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-1 text-muted">
+                            Payslip for {{ active_payslip.month|date_to_month_name }} {{ active_payslip.year }}
+                        </h6>
+                        <span class="badge bg-success-subtle text-success px-3 rounded-pill">
+                            <i class="bi bi-check-circle-fill me-1"></i> Paid
+                        </span>
+                    </div>
+                    <div class="text-muted small text-end">
+                        Generated on<br>
+                        <strong>{{ active_payslip.generated_at|date:"d M, Y" }}</strong>
+                    </div>
+                </div>
+
+                <!-- B. PDF Object (Fills remaining space) -->
+                <div class="flex-grow-1 bg-light position-relative">
+                    {% if active_payslip.pdf_file %}
+                        <object data="{{ active_payslip.pdf_file.url }}" type="application/pdf" width="100%" height="100%">
+                            <!-- Fallback for browsers that don't support object -->
+                            <div class="d-flex flex-column align-items-center justify-content-center h-100 text-center p-5">
+                                <i class="bi bi-file-earmark-pdf text-muted opacity-50 display-1 mb-3"></i>
+                                <p class="text-muted mb-3">Preview not available in this browser.</p>
+                            </div>
+                        </object>
+                    {% else %}
+                        <!-- Empty State -->
+                        <div class="d-flex align-items-center justify-content-center h-100">
+                            <div class="text-center text-muted">
+                                <i class="bi bi-file-earmark-x display-4 mb-3 opacity-25"></i>
+                                <p>File not found.</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- C. Bottom Action Footer (Sticky Bottom of Card) -->
+                <div class="card-footer bg-white border-top p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">
+                            <i class="bi bi-info-circle me-1"></i> Need help? Contact HR.
+                        </span>
+                        {% if active_payslip.pdf_file %}
+                        <a href="{{ active_payslip.pdf_file.url }}" class="btn btn-primary shadow-sm px-4" download>
+                            <i class="bi bi-download me-2"></i> Download Payslip
+                        </a>
+                        {% else %}
+                         <button class="btn btn-secondary disabled">Download Unavailable</button>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ============================== -->
+        <!-- RIGHT COLUMN: HISTORY SIDEBAR  -->
+        <!-- ============================== -->
+        <div class="col-lg-4">
+            <div class="sticky-sidebar">
+                
+                <h5 class="fw-bold text-dark mb-3 mt-3">Payslip History</h5>
+                
+                <!-- Scrollable List Container -->
+                <div class="history-list-wrapper hide-scrollbar">
+                    <div class="d-flex flex-column gap-3">
+                        
+                        {% for item in payslips_list %}
+                            <!-- Check if this item is the one currently open -->
+                            {% if item.id == active_payslip.id %}
+                                
+                                <!-- ACTIVE CARD -->
+                                <div class="payslip-history-card active p-3">
+                                    <div class="d-flex align-items-start justify-content-between">
+                                        <div class="d-flex align-items-center">
+                                            <!-- File Icon -->
+                                            <div class="icon-box bg-primary-subtle text-primary me-3">
+                                                <i class="bi bi-file-earmark-text-fill"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="fw-bold text-primary mb-0">
+                                                    {{ item.month|date_to_month_name }} {{ item.year }}
+                                                </h6>
+                                                <span class="badge bg-success-subtle text-success mt-1" style="font-size: 0.7rem;">Paid</span>
+                                            </div>
+                                        </div>
+                                        <!-- Amount -->
+                                        <span class="fw-bold text-dark">₹{{ item.net_salary|floatformat:0 }}</span>
+                                    </div>
+                                </div>
+
+                            {% else %}
+                                
+                                <!-- INACTIVE CARD (Clickable) -->
+                                <a href="{% url 'my-payslip-detail' item.id %}" class="payslip-history-card inactive p-3 text-decoration-none">
+                                    <div class="d-flex align-items-start justify-content-between">
+                                        <div class="d-flex align-items-center">
+                                            <!-- File Icon -->
+                                            <div class="icon-box bg-light text-muted me-3">
+                                                <i class="bi bi-file-earmark-text"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="fw-bold text-dark mb-0">
+                                                    {{ item.month|date_to_month_name }} {{ item.year }}
+                                                </h6>
+                                                <span class="badge bg-light text-muted border mt-1" style="font-size: 0.7rem;">View</span>
+                                            </div>
+                                        </div>
+                                        <!-- Amount -->
+                                        <span class="fw-bold text-secondary">₹{{ item.net_salary|floatformat:0 }}</span>
+                                    </div>
+                                </a>
+
+                            {% endif %}
+                        {% empty %}
+                            <div class="text-center p-5 text-muted bg-white rounded border border-dashed">
+                                <p class="mb-0">No history available.</p>
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        
+    </div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* --- Layout Helpers --- */
+    .sticky-sidebar {
+        position: -webkit-sticky;
+        position: sticky;
+        top: 1.5rem; /* Sticks 1.5rem from the top of the viewport */
+        height: 85vh; /* Match the height of the viewer */
+        display: flex;
+        flex-direction: column;
+    }
+
+    .history-list-wrapper {
+        overflow-y: auto; /* Allows internal scrolling */
+        flex-grow: 1;
+        padding-right: 5px; /* Space for scrollbar */
+        padding-bottom: 1rem;
+    }
+
+    /* --- Card Styling --- */
+    .payslip-history-card {
+        background-color: #fff;
+        border-radius: var(--border-radius);
+        border: 1px solid transparent;
+        transition: all 0.2s ease-in-out;
+    }
+
+    /* ACTIVE State */
+    .payslip-history-card.active {
+        border-color: var(--primary-color);
+        background-color: #fff;
+        box-shadow: 0 4px 12px rgba(0, 90, 156, 0.15); /* Soft glow */
+        transform: scale(1.02); /* Slight pop */
+    }
+
+    /* INACTIVE State */
+    .payslip-history-card.inactive {
+        border-color: var(--border-color);
+    }
+    .payslip-history-card.inactive:hover {
+        border-color: var(--primary-color); /* Hover highlight */
+        background-color: var(--light-bg);
+        transform: translateX(5px); /* Nudge right */
+    }
+
+    /* Icon Box Style */
+    .icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+    
+    .bg-primary-subtle { background-color: #cfe2ff !important; }
+    .text-primary { color: #005A9C !important; }
+    .bg-success-subtle { background-color: #d1e7dd !important; }
+    .text-success { color: #198754 !important; }
+
+</style>
+{% endblock %}

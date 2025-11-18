@@ -75,37 +75,39 @@ class Payslip(models.Model):
     month = models.IntegerField()
     year = models.IntegerField()
     
-    pay_cycle_start = models.DateField()
-    pay_cycle_end = models.DateField()
+    pay_cycle_start = models.DateField(null=True, blank=True)
+    pay_cycle_end = models.DateField(null=True,blank=True)
     
     # Calculation Summary
-    total_cycle_days = models.IntegerField()
-    total_working_days = models.IntegerField(help_text="Days in cycle, minus week-offs & holidays")
-    paid_days = models.DecimalField(max_digits=5, decimal_places=2)
-    lop_days = models.DecimalField(max_digits=5, decimal_places=2, help_text="Loss of Pay days")
+    total_cycle_days = models.IntegerField(null=True, blank=True)
+    total_working_days = models.IntegerField(help_text="Days in cycle, minus week-offs & holidays",default=0)
+    paid_days = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
+    lop_days = models.DecimalField(max_digits=5, decimal_places=2, help_text="Loss of Pay days", default=0.0)
 
     # Earned Components (Pro-rated)
-    basic_earned = models.DecimalField(max_digits=10, decimal_places=2)
-    hra_earned = models.DecimalField(max_digits=10, decimal_places=2)
-    travel_allowance_earned = models.DecimalField(max_digits=10, decimal_places=2)
-    medical_allowance_earned = models.DecimalField(max_digits=10, decimal_places=2)
-    special_allowance_earned = models.DecimalField(max_digits=10, decimal_places=2)
+    basic_earned = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
+    hra_earned = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
+    travel_allowance_earned = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
+    medical_allowance_earned = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
+    special_allowance_earned = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
     
-    gross_salary_earned = models.DecimalField(max_digits=10, decimal_places=2)
+    gross_salary_earned = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
 
     # Deductions
-    professional_tax_deducted = models.DecimalField(max_digits=10, decimal_places=2)
-    employee_pf_deducted = models.DecimalField(max_digits=10, decimal_places=2)
+    professional_tax_deducted = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
+    employee_pf_deducted = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
     
-    total_deductions = models.DecimalField(max_digits=10, decimal_places=2)
-    net_salary = models.DecimalField(max_digits=10, decimal_places=2)
+    total_deductions = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
+    net_salary = models.DecimalField(max_digits=10, decimal_places=2,default=0.0)
 
     # Status
     status = models.CharField(max_length=20, default="Generated")
     pdf_file = models.FileField(upload_to='payslips/%Y/%m/', null=True, blank=True)
 
     STATUS_CHOICES = [
-        ('Generated', 'Generated (Pending Payment)'),
+        ('Pending', 'Pending Generation'), # Default state before task runs
+        ('Generating', 'Generating...'),     # Task is running
+        ('Generated', 'Generated (Awaiting Payment)'), # Task is done, HR must review
         ('Paid', 'Paid (Visible to Employee)'),
         ('Error', 'Error'),
     ]
@@ -113,11 +115,8 @@ class Payslip(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Generated")
     generated_at = models.DateTimeField(auto_now_add=True)
 
-    def save(self, *args, **kwargs):
-        self.total_deductions=self.professional_tax_deducted + self.employee_pf_deducted
-        print(self.total_deductions,'-----------------------------')
-        self.net_salary=self.gross_salary_earned - self.total_deductions
-        super().save(*args, **kwargs) 
+    # def save(self, *args, **kwargs):
+    #     super().save(*args, **kwargs) 
 
     class Meta:
         ordering = ['-year', '-month']

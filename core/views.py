@@ -201,10 +201,6 @@ def employee_list_view(request):
 @login_required
 @hr_required
 def employee_profile_view(request, user_id):
-    """
-    Handles both displaying and updating a specific employee's profile
-    AND showing their attendance log.
-    """
     user_to_edit = get_object_or_404(User, id=user_id)
     profile_to_edit = get_object_or_404(UserProfile, user=user_to_edit)
     
@@ -214,7 +210,6 @@ def employee_profile_view(request, user_id):
         profile_form = HRProfileUpdateForm(request.POST, request.FILES, instance=profile_to_edit)
         
         if user_form.is_valid() and profile_form.is_valid():
-            print(user_form.cleaned_data,'======================================')
             user_form.save()
             profile_form.save()
             messages.success(request, f"{user_to_edit.full_name}'s profile has been updated.")

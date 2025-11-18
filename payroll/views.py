@@ -1,4 +1,5 @@
 from django.shortcuts import render,redirect
+from django.http  import JsonResponse
 from django.urls import reverse
 from django.core.paginator import Paginator
 from django.contrib.auth.decorators import login_required
@@ -21,35 +22,7 @@ from django.http import HttpResponseRedirect # Important for redirecting back
 import logging
 logger = logging.getLogger(__name__)
 
-
-# --- 1. A view for HR to RUN PAYROLL ---
-@login_required
-def run_payroll_view(request):
-    """
-    A view for HR to trigger payroll for a given month/year for ALL employees.
-    This should be a simple form.
-    """
-    if request.method == 'POST':
-        month = int(request.POST.get('month')) # e.g., 11
-        year = int(request.POST.get('year'))  # e.g., 2025
-        
-        profiles = UserProfile.objects.filter(salary_structure__isnull=False)
-        
-        for profile in profiles:
-            # Send each employee's payslip to the Celery queue
-            generate_payslip_for_employee.delay(profile.id, year, month)
-            
-        messages.success(request, f"Payroll run for {month}/{year} has been queued for {profiles.count()} employees.")
-        return redirect('dashboard') # Or a dedicated payroll page
-    
-    # For GET, just show a simple form (you'd create this template)
-    # return render(request, 'payroll/run_payroll.html')
-    
-    # For now, let's just redirect
-    return redirect('dashboard')
-
-
-# --- 2. View for EMPLOYEES to see their payslips ---
+#1. View for EMPLOYEES to see their payslips 
 @login_required
 def my_payslips_view(request):
     try:
@@ -70,15 +43,8 @@ def my_payslips_view(request):
         messages.error(request, "Your profile does not exist.")
         return redirect('dashboard')
 
-
-
-
 @login_required
 def download_payslip_view(request, payslip_id):
-    """
-    Fetches a specific payslip and renders it in a template.
-    (This can be converted to a PDF later).
-    """
     profile = request.user.userprofile
     payslip = get_object_or_404(Payslip, id=payslip_id, employee=profile) # Security check
     
@@ -93,10 +59,6 @@ def download_payslip_view(request, payslip_id):
 @login_required
 @hr_required
 def generate_payslip_from_profile_view(request, user_id):
-    """
-    Handles POST request from the employee profile page to generate a payslip.
-    Includes validation to prevent future generation and check for data.
-    """
     if request.method == 'POST':
         month = int(request.POST.get('month', timezone.localdate().month))
         year = int(request.POST.get('year', timezone.localdate().year))
@@ -111,7 +73,6 @@ def generate_payslip_from_profile_view(request, user_id):
 
         try:
             structure_exists = profile.salary_structure
-            print(structure_exists,'--------------------------------======---')
         except UserProfile.salary_structure.RelatedObjectDoesNotExist:
              messages.warning(request, f"Cannot run payroll for {profile.user.full_name}: Missing Salary Structure.")
              return HttpResponseRedirect(request.META.get('HTTP_REFERER'))
@@ -141,35 +102,119 @@ def generate_payslip_from_profile_view(request, user_id):
         #     messages.warning(request, f"Cannot generate payslip for {profile.user.full_name}: No attendance or approved leave found in that pay cycle.")
         #     return HttpResponseRedirect(request.META.get('HTTP_REFERER'))
 
-        # --- All Checks Passed: Queue the Task ---
-        generate_payslip_for_employee.delay(profile.id, year, month)
-        
-        messages.success(request, f"Payslip for {profile.user.full_name} ({month}/{year}) has been queued for generation.")
-        return HttpResponseRedirect(request.META.get('HTTP_REFERER'))
+        # generate_payslip_for_employee.delay(profile.id, year, month)
+        payslip, created = Payslip.objects.get_or_create(
+            employee=profile, 
+            month=month, 
+            year=year
+        )
 
+        if not created and payslip.status in ['Generated', 'Paid']:
+            messages.info(request, "This payslip has already been generated.")
+            return redirect('payslip-detail-admin', pk=payslip.id)
+        
+        payslip.status = 'Generating'
+        payslip.save(update_fields=['status'])
+
+        generate_payslip_for_employee.delay(payslip.id)
+        return redirect('payslip-detail-admin', pk=payslip.id)
+        
+    
     return redirect('employee-profile', user_id=user_id)
+
+
+
+
 
 @login_required
 @hr_required
-def payroll_admin_view(request):
-    """
-    Shows all 'Generated' payslips, ready for HR to mark as 'Paid'.
-    """
-    pending_payslips = Payslip.objects.filter(status='Generated').select_related('employee__user')
+def payslip_detail_admin_view(request, pk):
+    payslip = get_object_or_404(Payslip.objects.select_related('employee__user'), id=pk)
+    
+    # Get all other payslips for this employee, in "folder" style
+    other_payslips = Payslip.objects.filter(
+        employee=payslip.employee
+    ).exclude(id=pk).order_by('-year', '-month')
+    
     context = {
-        'pending_payslips': pending_payslips
+        'payslip': payslip,
+        'other_payslips': other_payslips,
     }
-    return render(request, 'payroll_admin.html', context)
+    return render(request, 'payslip_detail_admin.html', context)
 
+
+
+# 3. NEW: The Polling API
+@login_required
+@hr_required
+def check_payslip_status_api(request, pk):
+    payslip = get_object_or_404(Payslip, id=pk)
+    return JsonResponse({
+        'status': payslip.status,
+        'pdf_url': payslip.pdf_file.url if payslip.pdf_file else None
+    })
+
+
+# 4. NEW: The Action View (Mark as Paid/Delete)
 @login_required
 @hr_required
 @require_http_methods(['POST'])
-def mark_payslip_as_paid(request, payslip_id):
-    """
-    Marks a single payslip as 'Paid'.
-    """
-    payslip = get_object_or_404(Payslip, id=payslip_id, status='Generated')
-    payslip.status = 'Paid'
-    payslip.save()
-    messages.success(request, f"Payslip for {payslip.employee.user.email} marked as Paid.")
-    return redirect('payroll-admin')
+def update_payslip_status_view(request, pk):
+    payslip = get_object_or_404(Payslip, id=pk)
+    action = request.POST.get('action')
+
+    if action == 'mark_paid':
+        payslip.status = 'Paid'
+        payslip.save(update_fields=['status'])
+        messages.success(request, f"Payslip marked as 'Paid'. It is now visible to the employee.")
+    
+    elif action == 'mark_pending':
+        payslip.status = 'Generated'
+        payslip.save(update_fields=['status'])
+        messages.warning(request, f"Payslip status reset to 'Generated'.")
+    
+    elif action == 'delete':
+        employee_id = payslip.employee.user_id
+        payslip.delete()
+        messages.error(request, "The payslip has been deleted.")
+        # After deletion, redirect back to the main employee profile
+        return redirect('employee-profile', user_id=employee_id)
+
+    return redirect('payslip-detail-admin', pk=pk)
+
+
+
+
+@login_required
+def employee_payslip_portal_view(request, pk=None):
+    try:
+        profile = request.user.userprofile
+        
+        all_payslips = Payslip.objects.filter(
+            employee=profile, 
+            status='Paid'
+        ).order_by('-year', '-month')
+
+       
+        if not all_payslips.exists():
+            return render(request, 'employee_payslip_portal.html', {
+                'active_payslip': None, 
+                'payslips_list': []
+            })
+        
+        if pk:
+            active_payslip = get_object_or_404(all_payslips, id=pk)
+        else:
+            active_payslip = all_payslips.first()
+
+        context = {
+            'active_payslip': active_payslip,
+            'payslips_list': all_payslips,
+        }
+        return render(request, 'employee_payslip_portal.html', context)
+
+    except UserProfile.DoesNotExist:
+        messages.error(request, "Profile not found.")
+        return redirect('dashboard')
+
+
