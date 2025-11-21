@@ -107,10 +107,18 @@ class UserProfile(models.Model):
     )
     profile_picture = models.ImageField(upload_to="profile_pictures/", null=True, blank=True)
 
+    # --- NEW: Professional Details ---
+    designation = models.CharField(max_length=100, blank=True, help_text="e.g. Software Engineer")
+    date_of_joining = models.DateField(null=True, blank=True)
+    is_wfh_allowed = models.BooleanField(default=False)
+
     # Office details (editable only by privileged employees)
+    bank_name = models.CharField(max_length=100, blank=True, help_text="e.g. HDFC Bank")
     account_number = models.CharField(max_length=30, blank=True)
     IFSC_code = models.CharField(max_length=20, blank=True)
-    is_wfh_allowed = models.BooleanField(default=False)
+    pan_number = models.CharField(max_length=20, blank=True, verbose_name="PAN Number")
+    uan = models.CharField(max_length=30, blank=True, verbose_name="Universal Account Number (UAN)")
+    
 
     
     def save(self, *args, **kwargs):

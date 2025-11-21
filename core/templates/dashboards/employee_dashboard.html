@@ -1,7 +1,7 @@
 {% extends "base_app.html" %}
 
 {% block page_title %}
-     Wellcome back, {{ full_name }} 👋 
+     {% load app_filters %} back, {{ full_name }} 👋 
 {% endblock %}
 
 {% block page_subtitle %}

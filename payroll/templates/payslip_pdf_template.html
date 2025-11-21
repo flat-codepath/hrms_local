@@ -1,0 +1,248 @@
+{% load static %}
+{% load app_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payslip</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 9pt;
+            color: #000;
+            line-height: 1.3;
+        }
+
+        /* --- 1. Header Section --- */
+        .header-table { width: 100%; border-bottom: 2px solid #005A9C; margin-bottom: 10px; }
+        .header-table td { border: none; vertical-align: top; padding-bottom: 5px; }
+        .company-name { font-size: 15pt; font-weight: bold; color: #2c3e50; text-transform: uppercase; }
+        
+        .payslip-month {
+            text-align: center; font-weight: bold; font-size: 10pt;
+            margin: 5px 0 10px 0; background-color: #e0e0e0; border: 1px solid #000; padding: 3px;
+        }
+
+        /* --- 2. Data Tables (The "Excel" Look) --- */
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        .data-table th, .data-table td {
+            border: 0.5px solid #000; padding: 4px; font-size: 8.5pt; vertical-align: middle;
+        }
+        .bg-label { background-color: #f0f0f0; font-weight: bold; width: 18%; }
+        .val-cell { width: 32%; }
+
+        /* --- 3. The Layout Container (CRITICAL FOR FIXING CRASH) --- */
+        /* This table has NO borders and NO padding to act as a pure grid */
+        .layout-table { width: 100%; border-collapse: collapse; border: none; margin-bottom: 0; }
+        .layout-table td { border: none; padding: 0; vertical-align: top; }
+        
+        /* Give Earnings more space (58%) for 3 columns */
+        .layout-left { width: 58%; padding-right: 5px; }
+        /* Give Deductions less space (42%) for 2 columns */
+        .layout-right { width: 42%; }
+
+        /* --- 4. Inner Content Tables --- */
+        .content-table { width: 100%; border-collapse: collapse; }
+        .content-table th { background-color: #d3d3d3; text-align: center; font-weight: bold; font-size: 8pt; border: 0.5px solid #000; padding: 4px; }
+        .content-table td { border: 0.5px solid #000; padding: 4px; font-size: 8.5pt; }
+
+        /* Earnings Columns (3 Cols) */
+        .col-earn-desc { width: 40%; text-align: left; }
+        .col-earn-ref  { width: 30%; text-align: right; }
+        .col-earn-amt  { width: 30%; text-align: right; }
+
+        /* Deductions Columns (2 Cols) */
+        .col-ded-desc  { width: 60%; text-align: left; }
+        .col-ded-amt   { width: 40%; text-align: right; }
+
+        /* Number Formatting */
+        .amt-font { font-family: 'Courier New', Courier, monospace; font-weight: normal; }
+        
+        /* Totals Row */
+        .total-row td { background-color: #f0f0f0; font-weight: bold; border-top: 1px solid #000; }
+
+        /* --- 5. Net Pay --- */
+        .net-pay-table { border: 2px solid #000; margin-top: 5px; width: 100%; border-collapse: collapse; }
+        .net-pay-table td { padding: 8px; border: none; }
+        
+        /* --- Footer --- */
+        .footer {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            text-align: center; font-size: 7pt; color: #666;
+            border-top: 0.5px solid #ccc; padding-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <table class="header-table">
+        <tr>
+            <td width="25%">
+                {% if company.logo %}
+                    <img src="{{ company.logo.path }}" style="height: 45px;">
+                {% endif %}
+            </td>
+            <td width="75%" style="text-align: right;">
+                <div class="company-name">{{ company.name }}</div>
+                <div style="font-size: 8pt;">
+                    {{ company.address|linebreaksbr }}<br>
+                    {{ company.email }} | {{ company.web }}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="payslip-month">
+        Payslip for {{ payslip.month|number_to_month_name }} {{ payslip.year }}
+    </div>
+
+    <table class="data-table">
+        <tr>
+            <td class="bg-label">Employee ID</td>
+            <td class="val-cell">{{ employee.employee_id|default:"-" }}</td>
+            <td class="bg-label">Name</td>
+            <td class="val-cell"><strong>{{ employee.user.full_name|upper }}</strong></td>
+        </tr>
+        <tr>
+            <td class="bg-label">Department</td>
+            <td>{{ employee.department.name|default:"-" }}</td>
+            <td class="bg-label">Date of Joining</td>
+            <td>{{ employee.date_of_joining|date:"d-M-Y"|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="bg-label">Designation</td>
+            <td>{{ employee.designation|default:"-" }}</td>
+            <td class="bg-label">PAN No</td>
+            <td>{{ employee.pan_number|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="bg-label">Bank Name</td>
+            <td>{{ employee.bank_name|default:"-" }}</td>
+            <td class="bg-label">Bank A/C No</td>
+            <td>{{ employee.account_number|default:"-" }}</td>
+        </tr>
+        <tr>
+            <td class="bg-label">UAN</td>
+            <td>{{ employee.uan|default:"-" }}</td>
+            <td class="bg-label">Days Paid</td>
+            <td>{{ payslip.paid_days|floatformat:1 }} / {{ payslip.total_working_days }}</td>
+        </tr>
+    </table>
+
+    <table class="layout-table">
+        <tr>
+            <td class="layout-left">
+                <table class="content-table">
+                    <thead>
+                        <tr>
+                            <th class="col-earn-desc">EARNINGS</th>
+                            <th class="col-earn-ref">REF. AMOUNT</th>
+                            <th class="col-earn-amt">AMOUNT</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Basic Salary</td>
+                            <td class="col-earn-ref amt-font">{{ employee.salary_structure.basic_monthly|floatformat:2 }}</td>
+                            <td class="col-earn-amt amt-font">{{ payslip.basic_earned|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>House Rent Allowance</td>
+                            <td class="col-earn-ref amt-font">{{ employee.salary_structure.hra_monthly|floatformat:2 }}</td>
+                            <td class="col-earn-amt amt-font">{{ payslip.hra_earned|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Special Allowance</td>
+                            <td class="col-earn-ref amt-font">{{ employee.salary_structure.special_allowance_monthly|floatformat:2 }}</td>
+                            <td class="col-earn-amt amt-font">{{ payslip.special_allowance_earned|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Medical Allowance</td>
+                            <td class="col-earn-ref amt-font">{{ employee.salary_structure.medical_allowance_monthly|floatformat:2 }}</td>
+                            <td class="col-earn-amt amt-font">{{ payslip.medical_allowance_earned|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Travel Allowance</td>
+                            <td class="col-earn-ref amt-font">{{ employee.salary_structure.travel_allowance_monthly|floatformat:2 }}</td>
+                            <td class="col-earn-amt amt-font">{{ payslip.travel_allowance_earned|floatformat:2 }}</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td style="text-align: right;">GROSS EARNINGS</td>
+                            <td class="col-earn-ref amt-font">{{ employee.salary_structure.gross_monthly|floatformat:2 }}</td>
+                            <td class="col-earn-amt amt-font">{{ payslip.gross_salary_earned|floatformat:2 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </td>
+
+            <td class="layout-right">
+                <table class="content-table">
+                    <thead>
+                        <tr>
+                            <th class="col-ded-desc">DEDUCTIONS</th>
+                            <th class="col-ded-amt">AMOUNT</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Professional Tax</td>
+                            <td class="col-ded-amt amt-font">{{ payslip.professional_tax_deducted|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Provident Fund (PF)</td>
+                            <td class="col-ded-amt amt-font">{{ payslip.employee_pf_deducted|floatformat:2 }}</td>
+                        </tr>
+                        <tr><td>&nbsp;</td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td></tr>
+                        
+                        <tr class="total-row">
+                            <td style="text-align: right;">TOTAL DEDUCTIONS</td>
+                            <td class="col-ded-amt amt-font">{{ payslip.total_deductions|floatformat:2 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="net-pay-table">
+        <tr>
+            <td width="70%">
+                <span style="font-weight: bold;">NET PAY IN WORDS:</span><br>
+                <span style="font-style: italic;">{{ payslip.net_salary|number_to_words|title }} Only</span>
+            </td>
+            <td width="30%" style="text-align: center; background-color: #f0f8ff; border-left: 1px solid #000;">
+                <div style="font-size: 9pt; font-weight: bold;">NET PAY</div>
+                <div style="font-size: 13pt; font-weight: bold; color: #000;">&#8377 {{ payslip.net_salary|floatformat:2 }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <div style="margin-top: 10px;">
+        <table class="data-table" style="width: 60%;">
+            <tr>
+                <th colspan="2" style="text-align: left; background-color: #e9ecef;">Provident Fund (PF) Details</th>
+            </tr>
+            <tr>
+                <td width="70%">Employee PF Contribution</td>
+                <td width="30%" style="text-align: right;" class="amt-font">{{ payslip.employee_pf_deducted|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Employer PF Contribution</td>
+                <td style="text-align: right;" class="amt-font">{{ payslip.employee_pf_deducted|floatformat:2 }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="footer">
+        Computer Generated Report | {{ company.name }}
+    </div>
+
+</body>
+</html>

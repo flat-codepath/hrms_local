@@ -12,6 +12,7 @@ from dateutil.relativedelta import relativedelta
 from decimal import Decimal
 from weasyprint import HTML
 from django.core.files.base import ContentFile
+from .utils import render_to_pdf
 
 import logging
 logger = logging.getLogger(__name__)
@@ -35,10 +36,7 @@ def get_pay_cycle_dates(year, month):
     
     return pay_cycle_start, pay_cycle_end
 
-#             # 'total_deductions': structure.professional_tax_monthly + (structure.employee_pf_monthly * payout_percentage),
-#             # 'net_salary': final_gross_salary - structure.total_deductions_monthly,
-#             'status': 'Generated'
-#         }
+
 
 @shared_task
 def generate_payslip_for_employee(payslip_id):
@@ -104,6 +102,8 @@ def generate_payslip_for_employee(payslip_id):
     
     # 5. Prepare Payslip Data Dictionary
     payslip_data = {
+        'month': payslip.month,
+        'year':payslip.year,
         'pay_cycle_start': start_date,
         'pay_cycle_end': end_date,
         'total_cycle_days': len(all_cycle_dates),
@@ -117,28 +117,48 @@ def generate_payslip_for_employee(payslip_id):
         'special_allowance_earned': structure.special_allowance_monthly * payout_percentage,
         'gross_salary_earned': final_gross_salary,
         'professional_tax_deducted': structure.professional_tax_monthly,
-        'employee_pf_deducted': structure.employee_pf_monthly,
-        'total_deductions': structure.total_deductions_monthly,
-        'net_salary': final_gross_salary - structure.total_deductions_monthly,
-        'status': 'Generated'
+        'employee_pf_deducted': structure.employee_pf_monthly * payout_percentage,
+        'total_deductions': structure.professional_tax_monthly + (structure.employee_pf_monthly * payout_percentage),
+        'net_salary': final_gross_salary - (structure.professional_tax_monthly + (structure.employee_pf_monthly * payout_percentage)),
     }
     
     # NEW: Generate PDF
-    try:
-        context = {'payslip': payslip_data, 'employee': employee,'company': company_info}
-        html_string = render_to_string('payslip_pdf2.html', context)
-        logger.info(f"Generated HTML for {employee.user.email}:\n{html_string}")
-        pdf = HTML(string=html_string).write_pdf()
+    # try:
+    #     context = {'payslip': payslip_data, 'employee': employee,'company': company_info}
+    #     html_string = render_to_string('payslip_pdf2.html', context)
+    #     logger.info(f"Generated HTML for {employee.user.email}:\n{html_string}")
+    #     pdf = HTML(string=html_string).write_pdf()
         
-        pdf_name = f"Payslip_{employee.employee_id}_{payslip.year}_{payslip.month}.pdf"
-        pdf_file = ContentFile(pdf, name=pdf_name)
+    #     pdf_name = f"Payslip_{employee.employee_id}_{payslip.year}_{payslip.month}.pdf"
+    #     pdf_file = ContentFile(pdf, name=pdf_name)
         
-        # Add the file to our data dictionary
-        payslip_data['pdf_file'] = pdf_file
+    #     # Add the file to our data dictionary
+    #     payslip_data['pdf_file'] = pdf_file
     
+    # except Exception as e:
+    #     payslip_data['status'] = 'Error'
+    #     return f"Error generating PDF for {employee.user.email}: {e}"
+    try:
+        context = {
+            'payslip': payslip_data, 
+            'employee': employee,
+            'company': company_info,
+        }
+        
+        # Generate PDF binary data
+        pdf_content = render_to_pdf('payslip_pdf_template.html', context)
+        
+        if pdf_content:
+            pdf_name = f"Payslip_{employee.employee_id}_{payslip.year}_{payslip.month}.pdf"
+            # Save to ContentFile
+            payslip_data['pdf_file'] = ContentFile(pdf_content, name=pdf_name)
+            payslip_data['status'] = 'Generated'
+        else:
+            payslip_data['status'] = 'Error' # PDF generation failed
+            
     except Exception as e:
+        print(f"PDF Error: {e}")
         payslip_data['status'] = 'Error'
-        return f"Error generating PDF for {employee.user.email}: {e}"
 
     # Save All Data to the Payslip Object
     for key, value in payslip_data.items():

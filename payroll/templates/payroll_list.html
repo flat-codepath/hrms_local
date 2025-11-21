@@ -1,0 +1,274 @@
+{% extends "base_app.html" %}
+{% load static %}
+{% load app_filters %}
+
+{% block page_title %}Payroll Dashboard{% endblock %}
+{% block page_subtitle %}Manage generated payslips and review history{% endblock %}
+
+{% block content %}
+
+    <h6 class="text-uppercase text-muted fw-bold mb-4 small ls-1">
+        Payroll Cycle: {{ target_month|date_to_month_name }} {{ target_year }} Summary
+    </h6>
+
+    <div class="row g-4 mb-5">
+        
+        <div class="col-lg-6">
+            <div class="content-card shadow-sm p-4 h-100 border-0">
+                <h5 class="fw-bold text-dark mb-4">Net Salary Financials</h5>
+                <div class="d-flex align-items-center justify-content-center" style="height: 250px;">
+                    <canvas id="financialChart"></canvas>
+                </div>
+                <div class="text-center mt-3">
+                    <span class="text-muted small d-block">Total Net Liability: 
+                        <strong class="text-dark">₹{{ financial_data.total_paid|add:financial_data.remaining_liability|floatformat:0 }}</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="content-card shadow-sm p-4 h-100 border-0">
+                <h5 class="fw-bold text-dark mb-4">Payslip Status Breakdown (Count)</h5>
+                <div class="d-flex align-items-center justify-content-center" style="height: 250px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div class="text-center mt-3">
+                    <span class="text-muted small d-block">Total Payslips Generated: 
+                        <strong class="text-dark">{{ total_payslip_count }}</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="action-required" class="mb-5">
+        <h6 class="text-uppercase text-muted fw-bold mb-3 small ls-1">Pending Review & Approval</h6>
+        
+        <div class="content-card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Employee</th>
+                            <th>Period</th>
+                            <th>Net Salary</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in action_required %}
+                        <tr class="cursor-pointer" onclick="window.location='{% url 'payslip-detail-admin' item.id %}'">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center">
+                                    <div class="icon-circle bg-warning-subtle text-warning me-3">
+                                        <i class="bi bi-exclamation-lg"></i>
+                                    </div>
+                                    <div>
+                                        <strong class="d-block text-dark">{{ item.employee.user.full_name }}</strong>
+                                        <small class="text-muted">{{ item.employee.employee_id }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="fw-medium">{{ item.month|date_to_month_name }} {{ item.year }}</span>
+                            </td>
+                            <td class="fw-bold text-dark">₹{{ item.net_salary|floatformat:0 }}</td>
+                            <td>
+                                {% if item.status == 'Generating' %}
+                                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill"><span class="spinner-grow spinner-grow-sm me-1" style="width: 0.5rem; height: 0.5rem;"></span> Generating</span>
+                                {% elif item.status == 'Error' %}
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill">Error</span>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Review Needed</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="{% url 'payslip-detail-admin' item.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Review</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center p-5 text-muted">
+                                <i class="bi bi-check-circle display-4 mb-3 text-success opacity-50"></i>
+                                <p>All caught up! No pending payslips for this cycle.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="recent-history">
+        <h6 class="text-uppercase text-muted fw-bold mb-3 small ls-1">Recent History (Paid)</h6>
+        
+        <div class="content-card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Employee</th>
+                            <th>Period</th>
+                            <th>Paid On</th>
+                            <th>Amount</th>
+                            <th class="text-end pe-4">View</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in history %}
+                        <tr class="cursor-pointer" onclick="window.location='{% url 'payslip-detail-admin' item.id %}'">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center">
+                                    <div class="icon-circle bg-success-subtle text-success me-3">
+                                        <i class="bi bi-check-lg"></i>
+                                    </div>
+                                    <span class="fw-medium text-dark">{{ item.employee.user.full_name }}</span>
+                                </div>
+                            </td>
+                            <td>{{ item.month|date_to_month_name }} {{ item.year }}</td>
+                            <td class="text-muted small">{{ item.updated_at|date:"d M, Y" }}</td>
+                            <td class="fw-bold text-secondary">₹{{ item.net_salary|floatformat:0 }}</td>
+                            <td class="text-end pe-4">
+                                <i class="bi bi-chevron-right text-muted"></i>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center p-4 text-muted">No paid history found for this cycle.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- 1. Financial Chart (Paid vs. Remaining Liability) ---
+        const financialCtx = document.getElementById('financialChart');
+        if (financialCtx) {
+            const paid = parseFloat('{{ financial_data.total_paid|floatformat:2 }}');
+            const remaining = parseFloat('{{ financial_data.remaining_liability|floatformat:2 }}');
+            
+            new Chart(financialCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paid', 'Remaining Liability'],
+                    datasets: [{
+                        data: [paid, remaining],
+                        backgroundColor: [
+                            '#198754', // Success/Paid (Green)
+                            '#005A9C'  // Primary/Remaining (Dark Blue)
+                        ],
+                        hoverOffset: 15,
+                        borderRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        // Format as currency (INR)
+                                        label += '₹' + context.parsed.toLocaleString('en-IN', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // --- 2. Status Chart (Paid vs. Action Required) ---
+        const statusCtx = document.getElementById('statusChart');
+        if (statusCtx) {
+            const paid = parseInt('{{ status_data.paid|floatformat:0 }}');
+            const actionRequired = parseInt('{{ status_data.action_required|floatformat:0 }}');
+            
+            new Chart(statusCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Paid', 'Action Required / Pending'],
+                    datasets: [{
+                        data: [paid, actionRequired],
+                        backgroundColor: [
+                            '#198754', // Paid (Green)
+                            '#ffc107', // Action Required (Yellow/Warning)
+                        ],
+                        hoverOffset: 15,
+                        borderRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + ' Payslips';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .icon-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+    .cursor-pointer { cursor: pointer; }
+    .ls-1 { letter-spacing: 0.5px; }
+    
+    .nav-pills .nav-link.active {
+        background-color: var(--primary-color);
+    }
+    .nav-pills .nav-link {
+        color: var(--muted-text);
+        font-weight: 600;
+    }
+    .bg-success-subtle { background-color: #d1e7dd !important; }
+    .text-success { color: #198754 !important; }
+    .bg-warning-subtle { background-color: #fff3cd !important; }
+    .text-warning-emphasis { color: #856404 !important; }
+    .bg-info-subtle { background-color: #cff4fc !important; }
+    .text-info-emphasis { color: #055160 !important; }
+</style>
+{% endblock %}

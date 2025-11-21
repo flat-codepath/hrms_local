@@ -7,6 +7,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Update & install dependencies (GTK, GObject, Cairo, etc.)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
+    gcc \
+    libcairo2-dev \
+    pkg-config \
     libgobject-2.0-0 \
     libglib2.0-0 \
     libcairo2 \

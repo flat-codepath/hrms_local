@@ -3,7 +3,9 @@ from . import views
 
 urlpatterns = [
     path('generate-payslip-from-profile/<uuid:user_id>',views.generate_payslip_from_profile_view,name='generate-payslip-from-profile'),
-    path('payslip/<uuid:pk>/', views.payslip_detail_admin_view, name='payslip-detail-admin'),
+    path('admin-view/',views.payroll_admin_view, name='payroll-admin'),
+    path('admin-view/payslip/<uuid:pk>/', views.payslip_detail_admin_view, name='payslip-detail-admin'),
+
     
     # API endpoint for polling  
     # URL to handle the "Mark as Paid" / "Delete" actions

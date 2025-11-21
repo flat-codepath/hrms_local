@@ -3,7 +3,7 @@
 {% load app_filters %}
 
 {% block page_title %}
-         Wellcome back, {{ full_name }} 👋 
+         {% load app_filters %} back, {{ full_name }} 👋 
 {% endblock %}
 
 {% block page_subtitle %}
@@ -41,13 +41,22 @@
                 <!-- B. PDF Object (Fills remaining space) -->
                 <div class="flex-grow-1 bg-light position-relative">
                     {% if active_payslip.pdf_file %}
-                        <object data="{{ active_payslip.pdf_file.url }}" type="application/pdf" width="100%" height="100%">
+                         <embed src="{{ active_payslip.pdf_file.url }}" type="application/pdf" width="100%" height="100%" /> 
+                         {% comment %} <object data="{{ active_payslip.pdf_file.url }}" type="application/pdf" width="100%" height="100%">
                             <!-- Fallback for browsers that don't support object -->
                             <div class="d-flex flex-column align-items-center justify-content-center h-100 text-center p-5">
                                 <i class="bi bi-file-earmark-pdf text-muted opacity-50 display-1 mb-3"></i>
                                 <p class="text-muted mb-3">Preview not available in this browser.</p>
                             </div>
-                        </object>
+                        </object>  {% endcomment %}
+                          {% comment %} <object data="{{ active_payslip.pdf_file.url }}" type="application/pdf" width="100%" height="100%">
+                            <div class="text-center p-3">
+                                <p>Your browser does not support embedded PDFs.</p>
+                                <a href="{{ active_payslip.pdf_file.url }}" class="btn btn-primary" target="_blank">
+                                    Download PDF Instead
+                                </a>
+                            </div>
+                        </object>  {% endcomment %}
                     {% else %}
                         <!-- Empty State -->
                         <div class="d-flex align-items-center justify-content-center h-100">
